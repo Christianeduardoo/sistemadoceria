@@ -35,7 +35,7 @@ export const Route = createFileRoute("/api/chat")({
           await supabaseAdmin.from("chat_messages").insert({
             thread_id: threadId,
             role: "user",
-            parts: lastUser.parts as unknown as object,
+            parts: lastUser.parts as unknown as never,
           });
 
           // Update thread title from first user message if still default
