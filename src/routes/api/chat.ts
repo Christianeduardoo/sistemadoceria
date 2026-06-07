@@ -242,7 +242,7 @@ export const Route = createFileRoute("/api/chat")({
         const result = streamText({
           model,
           system: SOFIA_SYSTEM_PROMPT,
-          messages: convertToModelMessages(incoming),
+          messages: await convertToModelMessages(incoming),
           tools,
           stopWhen: stepCountIs(50),
         });
