@@ -105,7 +105,7 @@ function OrdersPage() {
         </Card>
       ) : (
         <div className="grid gap-4">
-          {(data as Order[]).map((o) => (
+          {(data as unknown as Order[]).map((o) => (
             <Card key={o.id}>
               <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
                 <div>
