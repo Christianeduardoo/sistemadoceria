@@ -255,7 +255,7 @@ export const Route = createFileRoute("/api/chat")({
               await supabaseAdmin.from("chat_messages").insert({
                 thread_id: threadId,
                 role: "assistant",
-                parts: last.parts as unknown as object,
+                parts: last.parts as unknown as never,
               });
               await supabaseAdmin
                 .from("chat_threads")
