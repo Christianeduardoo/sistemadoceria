@@ -138,10 +138,13 @@ function ChatWindow({
 
   const isLoading = status === "submitted" || status === "streaming";
 
-  async function handleSubmit(e?: React.FormEvent) {
+  async function handleSubmit(
+    message: { text?: string },
+    e?: React.FormEvent,
+  ) {
     e?.preventDefault();
-    if (!input.trim() || isLoading) return;
-    const text = input.trim();
+    const text = (message?.text ?? input).trim();
+    if (!text || isLoading) return;
     setInput("");
     await sendMessage({ text });
   }
