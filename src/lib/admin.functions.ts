@@ -52,15 +52,30 @@ export const listAllProducts = createServerFn({ method: "GET" })
 
 const ProductInput = z.object({
   id: z.string().uuid().optional(),
-  name: z.string().min(1).max(120),
-  category: z.string().min(1).max(60),
+  name: z
+    .string()
+    .trim()
+    .min(1, "O nome do produto é obrigatório.")
+    .max(120, "O nome deve ter no máximo 120 caracteres."),
+  category: z.string().trim().min(1, "Informe uma categoria.").max(60),
   description: z.string().max(800).optional().nullable(),
   price: z.number().nonnegative(),
   flavors: z.array(z.string().max(60)).default([]),
   sizes: z.array(z.string().max(60)).default([]),
   weight: z.string().max(60).optional().nullable(),
   available: z.boolean().default(true),
-  image_url: z.string().url().optional().nullable(),
+  image_url: z
+    .union([
+      z
+        .string()
+        .trim()
+        .regex(/^https?:\/\/.+/i, "A URL da imagem deve começar com http:// ou https://."),
+      z.literal(""),
+      z.null(),
+      z.undefined(),
+    ])
+    .optional()
+    .transform((v) => (v && v !== "" ? v : null)),
 });
 
 export const upsertProduct = createServerFn({ method: "POST" })

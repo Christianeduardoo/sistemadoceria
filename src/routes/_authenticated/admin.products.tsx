@@ -75,7 +75,16 @@ function ProductsPage() {
   const [editing, setEditing] = useState<Partial<Product> | null>(null);
 
   const save = useMutation({
-    mutationFn: (p: Partial<Product>) => upsert({ data: p as never }),
+    mutationFn: (p: Partial<Product>) => {
+      const name = (p.name ?? "").trim();
+      if (!name) {
+        throw new Error("Por favor, informe o nome do produto antes de salvar.");
+      }
+      const rawImg = (p.image_url ?? "").toString().trim();
+      const image_url = rawImg === "" ? null : rawImg;
+      const payload = { ...p, name, image_url };
+      return upsert({ data: payload as never });
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin", "products"] });
       toast.success("Produto salvo");
@@ -258,6 +267,15 @@ function ProductDialog({
           <Input
             value={value.weight ?? ""}
             onChange={(e) => set({ weight: e.target.value })}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label>URL da imagem (opcional)</Label>
+          <Input
+            type="url"
+            placeholder="https://… (deixe em branco para usar imagem padrão)"
+            value={value.image_url ?? ""}
+            onChange={(e) => set({ image_url: e.target.value })}
           />
         </div>
         <div className="flex items-center justify-between rounded-md border border-border px-3 py-2">
