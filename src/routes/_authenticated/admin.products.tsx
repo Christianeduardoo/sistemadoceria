@@ -269,6 +269,15 @@ function ProductDialog({
             onChange={(e) => set({ weight: e.target.value })}
           />
         </div>
+        <div className="space-y-1.5">
+          <Label>URL da imagem (opcional)</Label>
+          <Input
+            type="url"
+            placeholder="https://… (deixe em branco para usar imagem padrão)"
+            value={value.image_url ?? ""}
+            onChange={(e) => set({ image_url: e.target.value })}
+          />
+        </div>
         <div className="flex items-center justify-between rounded-md border border-border px-3 py-2">
           <Label className="text-sm">Disponível no cardápio</Label>
           <Switch
