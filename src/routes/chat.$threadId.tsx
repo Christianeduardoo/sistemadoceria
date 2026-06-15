@@ -61,24 +61,95 @@ function OrderSummary({ data }: { data: Record<string, unknown> }) {
   );
 }
 
-function WhatsappLink({ data }: { data: Record<string, unknown> }) {
-  if (!data?.sucesso) return null;
-  const msg = encodeURIComponent(
-    `Olá! Confirmei meu pedido #${data.numero_pedido} na Doce Sofia. Total: R$ ${Number(
-      data.total ?? 0,
-    )
-      .toFixed(2)
-      .replace(".", ",")}.`,
+type OrderItem = {
+  produto: string;
+  sabor?: string;
+  tamanho?: string;
+  quantidade: number;
+  preco_unitario: number;
+  observacoes?: string;
+};
+type OrderResult = {
+  sucesso?: boolean;
+  numero_pedido?: number | string;
+  cliente?: { nome?: string; telefone?: string };
+  endereco?: string;
+  itens?: OrderItem[];
+  subtotal?: number;
+  taxa_entrega?: number;
+  total?: number;
+  forma_pagamento?: string;
+  observacoes?: string | null;
+};
+
+const BRL = (v: unknown) =>
+  Number(v ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+function buildOrderMessage(d: OrderResult, audience: "cliente" | "loja") {
+  const lines: string[] = [];
+  const header =
+    audience === "loja"
+      ? `🍰 *Novo pedido #${d.numero_pedido}* — Doce Sofia`
+      : `Olá! Resumo do meu pedido *#${d.numero_pedido}* na Doce Sofia 🍰`;
+  lines.push(header, "");
+  if (d.cliente?.nome) lines.push(`*Cliente:* ${d.cliente.nome}`);
+  if (d.cliente?.telefone) lines.push(`*Telefone:* ${d.cliente.telefone}`);
+  if (d.endereco) lines.push(`*Endereço:* ${d.endereco}`);
+  lines.push("", "*Itens:*");
+  for (const i of d.itens ?? []) {
+    const extras = [i.sabor, i.tamanho].filter(Boolean).join(" · ");
+    lines.push(
+      `• ${i.quantidade}x ${i.produto}${extras ? ` (${extras})` : ""} — ${BRL(
+        i.preco_unitario * i.quantidade,
+      )}`,
+    );
+  }
+  lines.push(
+    "",
+    `Subtotal: ${BRL(d.subtotal)}`,
+    `Entrega: ${BRL(d.taxa_entrega)}`,
+    `*Total: ${BRL(d.total)}*`,
   );
+  if (d.forma_pagamento) lines.push(`Pagamento: ${d.forma_pagamento}`);
+  if (d.observacoes) lines.push(`Obs.: ${d.observacoes}`);
+  return lines.join("\n");
+}
+
+function waLink(phoneDigits: string | undefined, text: string) {
+  const t = encodeURIComponent(text);
+  // wa.me works on desktop e mobile; api.whatsapp.com é bloqueado em alguns navegadores.
+  return phoneDigits ? `https://wa.me/${phoneDigits}?text=${t}` : `https://wa.me/?text=${t}`;
+}
+
+function WhatsappLink({ data }: { data: Record<string, unknown> }) {
+  const d = data as OrderResult;
+  if (!d?.sucesso) return null;
+  const storeRaw = (import.meta.env.VITE_STORE_WHATSAPP as string | undefined) ?? "";
+  const storePhone = storeRaw.replace(/\D/g, "");
+  const clientPhone = (d.cliente?.telefone ?? "").replace(/\D/g, "");
+  const clientMsg = buildOrderMessage(d, "cliente");
+  const storeMsg = buildOrderMessage(d, "loja");
   return (
-    <a
-      href={`https://wa.me/?text=${msg}`}
-      target="_blank"
-      rel="noreferrer"
-      className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-[#25D366] px-3 py-1.5 text-xs font-medium text-white hover:opacity-90"
-    >
-      Enviar resumo no WhatsApp
-    </a>
+    <div className="mt-2 flex flex-wrap gap-2">
+      <a
+        href={waLink(clientPhone, clientMsg)}
+        target="_blank"
+        rel="noreferrer"
+        className="inline-flex items-center gap-1.5 rounded-md bg-[#25D366] px-3 py-1.5 text-xs font-medium text-white hover:opacity-90"
+      >
+        Enviar resumo ao cliente
+      </a>
+      {storePhone ? (
+        <a
+          href={waLink(storePhone, storeMsg)}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1.5 rounded-md border border-[#25D366] px-3 py-1.5 text-xs font-medium text-[#128C7E] hover:bg-[#25D366]/10"
+        >
+          Enviar para a loja
+        </a>
+      ) : null}
+    </div>
   );
 }
 

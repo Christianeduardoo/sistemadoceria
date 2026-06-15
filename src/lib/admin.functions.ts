@@ -154,3 +154,70 @@ export const listCustomers = createServerFn({ method: "GET" })
     if (error) throw new Error(error.message);
     return data ?? [];
   });
+
+export const getDashboardStats = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    if (!(await ensureAdmin(context.userId))) throw new Error("Forbidden");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
+    const iso = startOfDay.toISOString();
+
+    const [todayRes, allCustomersRes, statusRes, recentRes] = await Promise.all([
+      supabaseAdmin
+        .from("orders")
+        .select("id, total, status, items, created_at")
+        .gte("created_at", iso),
+      supabaseAdmin
+        .from("customers")
+        .select("id", { count: "exact", head: true }),
+      supabaseAdmin
+        .from("orders")
+        .select("status")
+        .not("status", "in", "(entregue,cancelado)"),
+      supabaseAdmin
+        .from("orders")
+        .select("total, items, created_at")
+        .order("created_at", { ascending: false })
+        .limit(200),
+    ]);
+
+    const todayOrders = todayRes.data ?? [];
+    const revenueToday = todayOrders.reduce((s, o) => s + Number(o.total ?? 0), 0);
+
+    const inProduction = (statusRes.data ?? []).reduce<Record<string, number>>(
+      (acc, r) => {
+        const k = String(r.status);
+        acc[k] = (acc[k] ?? 0) + 1;
+        return acc;
+      },
+      {},
+    );
+
+    const productCounts = new Map<string, { quantidade: number; receita: number }>();
+    for (const o of recentRes.data ?? []) {
+      const items = (o.items as Array<{ produto?: string; quantidade?: number; preco_unitario?: number }>) ?? [];
+      for (const it of items) {
+        const name = it.produto?.trim();
+        if (!name) continue;
+        const cur = productCounts.get(name) ?? { quantidade: 0, receita: 0 };
+        cur.quantidade += Number(it.quantidade ?? 0);
+        cur.receita += Number(it.quantidade ?? 0) * Number(it.preco_unitario ?? 0);
+        productCounts.set(name, cur);
+      }
+    }
+    const topProducts = [...productCounts.entries()]
+      .map(([nome, v]) => ({ nome, ...v }))
+      .sort((a, b) => b.quantidade - a.quantidade)
+      .slice(0, 5);
+
+    return {
+      pedidosHoje: todayOrders.length,
+      faturamentoHoje: revenueToday,
+      totalClientes: allCustomersRes.count ?? 0,
+      producao: inProduction,
+      topProdutos: topProducts,
+    };
+  });

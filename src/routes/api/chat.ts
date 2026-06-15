@@ -216,9 +216,15 @@ export const Route = createFileRoute("/api/chat")({
               return {
                 sucesso: true,
                 numero_pedido: order.order_number,
+                criado_em: order.created_at,
+                cliente: { nome: nome_cliente, telefone: phone },
+                endereco: endereco_entrega,
+                itens,
                 subtotal,
                 taxa_entrega: taxa_entrega ?? 0,
                 total: order.total,
+                forma_pagamento,
+                observacoes: observacoes ?? null,
                 status: order.status,
               };
             },
