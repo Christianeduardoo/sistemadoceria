@@ -75,7 +75,16 @@ function ProductsPage() {
   const [editing, setEditing] = useState<Partial<Product> | null>(null);
 
   const save = useMutation({
-    mutationFn: (p: Partial<Product>) => upsert({ data: p as never }),
+    mutationFn: (p: Partial<Product>) => {
+      const name = (p.name ?? "").trim();
+      if (!name) {
+        throw new Error("Por favor, informe o nome do produto antes de salvar.");
+      }
+      const rawImg = (p.image_url ?? "").toString().trim();
+      const image_url = rawImg === "" ? null : rawImg;
+      const payload = { ...p, name, image_url };
+      return upsert({ data: payload as never });
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin", "products"] });
       toast.success("Produto salvo");
