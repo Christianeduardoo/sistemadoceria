@@ -48,23 +48,50 @@ export type Database = {
       }
       chat_threads: {
         Row: {
+          assigned_agent_id: string | null
+          assigned_agent_name: string | null
           created_at: string
+          customer_name: string | null
           customer_phone: string | null
+          handoff_ended_at: string | null
+          handoff_requested_at: string | null
+          handoff_status: Database["public"]["Enums"]["handoff_status"]
+          handoff_taken_at: string | null
           id: string
+          last_message_at: string | null
+          last_message_preview: string | null
           title: string
           updated_at: string
         }
         Insert: {
+          assigned_agent_id?: string | null
+          assigned_agent_name?: string | null
           created_at?: string
+          customer_name?: string | null
           customer_phone?: string | null
+          handoff_ended_at?: string | null
+          handoff_requested_at?: string | null
+          handoff_status?: Database["public"]["Enums"]["handoff_status"]
+          handoff_taken_at?: string | null
           id?: string
+          last_message_at?: string | null
+          last_message_preview?: string | null
           title?: string
           updated_at?: string
         }
         Update: {
+          assigned_agent_id?: string | null
+          assigned_agent_name?: string | null
           created_at?: string
+          customer_name?: string | null
           customer_phone?: string | null
+          handoff_ended_at?: string | null
+          handoff_requested_at?: string | null
+          handoff_status?: Database["public"]["Enums"]["handoff_status"]
+          handoff_taken_at?: string | null
           id?: string
+          last_message_at?: string | null
+          last_message_preview?: string | null
           title?: string
           updated_at?: string
         }
@@ -102,6 +129,44 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      handoff_events: {
+        Row: {
+          agent_id: string | null
+          agent_name: string | null
+          created_at: string
+          event_type: string
+          id: string
+          payload: Json
+          thread_id: string
+        }
+        Insert: {
+          agent_id?: string | null
+          agent_name?: string | null
+          created_at?: string
+          event_type: string
+          id?: string
+          payload?: Json
+          thread_id: string
+        }
+        Update: {
+          agent_id?: string | null
+          agent_name?: string | null
+          created_at?: string
+          event_type?: string
+          id?: string
+          payload?: Json
+          thread_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "handoff_events_thread_id_fkey"
+            columns: ["thread_id"]
+            isOneToOne: false
+            referencedRelation: "chat_threads"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       orders: {
         Row: {
@@ -267,6 +332,12 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "agent"
+      handoff_status:
+        | "bot"
+        | "aguardando"
+        | "em_atendimento"
+        | "finalizado"
+        | "retornado_bot"
       order_status:
         | "recebido"
         | "em_producao"
@@ -403,6 +474,13 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "agent"],
+      handoff_status: [
+        "bot",
+        "aguardando",
+        "em_atendimento",
+        "finalizado",
+        "retornado_bot",
+      ],
       order_status: [
         "recebido",
         "em_producao",
