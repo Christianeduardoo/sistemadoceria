@@ -299,7 +299,7 @@ function ChatWindow({
             ref={inputRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Pergunte sobre o cardápio, faça um pedido ou consulte uma entrega…"
+            placeholder="Pergunte sobre o cardápio ou encomende um bolo para retirar na loja…"
             disabled={isLoading}
           />
           <PromptInputFooter className="justify-end">
