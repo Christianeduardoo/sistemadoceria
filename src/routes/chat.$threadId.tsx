@@ -363,12 +363,45 @@ function ChatWindow({
       </Conversation>
 
       <div className="mx-auto w-full max-w-3xl border-t border-border bg-background/80 px-4 py-3 backdrop-blur">
+        {handoffActive ? (
+          <div className="mb-2 rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-xs text-foreground">
+            {handoffStatus === "aguardando" ? (
+              waitingTooLong ? (
+                <>
+                  No momento nossas atendentes estão ocupadas 😊 Deixe sua mensagem
+                  e seus dados que retornaremos assim que possível.
+                </>
+              ) : (
+                <>Aguardando uma atendente assumir o atendimento…</>
+              )
+            ) : (
+              <>Você está sendo atendido(a){agentName ? ` por ${agentName}` : ""} 😊</>
+            )}
+          </div>
+        ) : (
+          <div className="mb-2 flex justify-end">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={handleRequestHandoff}
+              className="gap-1.5"
+            >
+              <Headset className="h-3.5 w-3.5" />
+              Falar com uma Atendente
+            </Button>
+          </div>
+        )}
         <PromptInput onSubmit={handleSubmit}>
           <PromptInputTextarea
             ref={inputRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Pergunte sobre o cardápio ou encomende um bolo para retirar na loja…"
+            placeholder={
+              handoffActive
+                ? "Envie sua mensagem para a atendente…"
+                : "Pergunte sobre o cardápio ou encomende um bolo para retirar na loja…"
+            }
             disabled={isLoading}
           />
           <PromptInputFooter className="justify-end">
