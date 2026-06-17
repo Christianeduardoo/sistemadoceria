@@ -319,18 +319,28 @@ export const Route = createFileRoute("/api/chat")({
             inputSchema: z.object({
               telefone: z.string().min(8),
               motivo: z.string().min(2),
+              nome: z.string().optional(),
             }),
-            execute: async ({ telefone, motivo }) => {
+            execute: async ({ telefone, motivo, nome }) => {
               const phone = normalizePhone(telefone);
               await supabaseAdmin
                 .from("customers")
-                .upsert({ phone }, { onConflict: "phone" });
+                .upsert({ phone, name: nome }, { onConflict: "phone" });
+              await supabaseAdmin
+                .from("chat_threads")
+                .update({
+                  handoff_status: "aguardando",
+                  handoff_requested_at: new Date().toISOString(),
+                  customer_phone: phone,
+                  customer_name: nome ?? null,
+                })
+                .eq("id", threadId);
               return {
                 handoff: true,
                 telefone: phone,
                 motivo,
                 mensagem:
-                  "Pronto! Uma de nossas atendentes vai continuar o atendimento por aqui em instantes 😊",
+                  "Perfeito 😊 Uma de nossas atendentes irá continuar seu atendimento em instantes. Por favor, aguarde.",
               };
             },
           }),
