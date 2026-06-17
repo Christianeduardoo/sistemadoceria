@@ -3,8 +3,12 @@ import { useServerFn } from "@tanstack/react-start";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { Send } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Send, Headset } from "lucide-react";
+import { toast } from "sonner";
+
+import { supabase } from "@/integrations/supabase/client";
+import { getHandoffStatus, requestHandoff } from "@/lib/handoff.functions";
 
 import {
   Conversation,
@@ -205,11 +209,76 @@ function ChatWindow({
     [threadId],
   );
 
-  const { messages, sendMessage, status } = useChat({
+  const { messages, sendMessage, status, setMessages } = useChat({
     id: threadId,
     messages: initialMessages,
     transport,
   });
+
+  const queryClient = useQueryClient();
+  const requestHandoffFn = useServerFn(requestHandoff);
+  const getHandoff = useServerFn(getHandoffStatus);
+
+  const handoffQuery = useQuery({
+    queryKey: ["handoff-status", threadId],
+    queryFn: () => getHandoff({ data: { threadId } }),
+    refetchInterval: 8000,
+  });
+  const handoffStatus = handoffQuery.data?.handoff_status ?? "bot";
+  const handoffActive = handoffStatus === "aguardando" || handoffStatus === "em_atendimento";
+  const agentName = handoffQuery.data?.assigned_agent_name;
+  const waitingTooLong =
+    handoffStatus === "aguardando" &&
+    handoffQuery.data?.handoff_requested_at &&
+    Date.now() - new Date(handoffQuery.data.handoff_requested_at).getTime() > 3 * 60 * 1000;
+
+  // Realtime: receive agent messages for this thread
+  useEffect(() => {
+    const channel = supabase
+      .channel(`thread:${threadId}`)
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "chat_messages", filter: `thread_id=eq.${threadId}` },
+        (payload) => {
+          const row = payload.new as { id: string; role: string; parts: unknown };
+          // Only inject assistant agent messages we don't already have
+          if (row.role !== "assistant") return;
+          setMessages((prev) => {
+            if (prev.some((m) => m.id === row.id)) return prev;
+            const parts = Array.isArray(row.parts) ? row.parts : [];
+            const isAgent = parts.some(
+              (p) => typeof p === "object" && p !== null && (p as { agent?: boolean }).agent,
+            );
+            if (!isAgent) return prev;
+            return [
+              ...prev,
+              { id: row.id, role: "assistant", parts: parts as never } as UIMessage,
+            ];
+          });
+        },
+      )
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "chat_threads", filter: `id=eq.${threadId}` },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ["handoff-status", threadId] });
+        },
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [threadId, setMessages, queryClient]);
+
+  async function handleRequestHandoff() {
+    try {
+      await requestHandoffFn({ data: { threadId } });
+      toast.success("Solicitação enviada — uma atendente vai assumir em instantes.");
+      queryClient.invalidateQueries({ queryKey: ["handoff-status", threadId] });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Falha ao solicitar atendente.");
+    }
+  }
 
   const [input, setInput] = useState("");
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
@@ -294,12 +363,45 @@ function ChatWindow({
       </Conversation>
 
       <div className="mx-auto w-full max-w-3xl border-t border-border bg-background/80 px-4 py-3 backdrop-blur">
+        {handoffActive ? (
+          <div className="mb-2 rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-xs text-foreground">
+            {handoffStatus === "aguardando" ? (
+              waitingTooLong ? (
+                <>
+                  No momento nossas atendentes estão ocupadas 😊 Deixe sua mensagem
+                  e seus dados que retornaremos assim que possível.
+                </>
+              ) : (
+                <>Aguardando uma atendente assumir o atendimento…</>
+              )
+            ) : (
+              <>Você está sendo atendido(a){agentName ? ` por ${agentName}` : ""} 😊</>
+            )}
+          </div>
+        ) : (
+          <div className="mb-2 flex justify-end">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={handleRequestHandoff}
+              className="gap-1.5"
+            >
+              <Headset className="h-3.5 w-3.5" />
+              Falar com uma Atendente
+            </Button>
+          </div>
+        )}
         <PromptInput onSubmit={handleSubmit}>
           <PromptInputTextarea
             ref={inputRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Pergunte sobre o cardápio ou encomende um bolo para retirar na loja…"
+            placeholder={
+              handoffActive
+                ? "Envie sua mensagem para a atendente…"
+                : "Pergunte sobre o cardápio ou encomende um bolo para retirar na loja…"
+            }
             disabled={isLoading}
           />
           <PromptInputFooter className="justify-end">

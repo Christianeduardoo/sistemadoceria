@@ -28,6 +28,17 @@ export const Route = createFileRoute("/api/chat")({
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
+        // Check handoff state — if a human agent is handling, just persist the
+        // user message and return an empty stream (no bot reply).
+        const { data: threadRow } = await supabaseAdmin
+          .from("chat_threads")
+          .select("handoff_status")
+          .eq("id", threadId)
+          .maybeSingle();
+        const handoffActive =
+          threadRow?.handoff_status === "aguardando" ||
+          threadRow?.handoff_status === "em_atendimento";
+
         // Save the user message(s) that aren't yet persisted.
         const incoming = body.messages as UIMessage[];
         const lastUser = [...incoming].reverse().find((m) => m.role === "user");
@@ -38,7 +49,6 @@ export const Route = createFileRoute("/api/chat")({
             parts: lastUser.parts as unknown as never,
           });
 
-          // Update thread title from first user message if still default
           const text =
             lastUser.parts?.find((p) => p.type === "text")?.text?.slice(0, 60) ?? "";
           if (text) {
@@ -52,6 +62,27 @@ export const Route = createFileRoute("/api/chat")({
             .from("chat_threads")
             .update({ updated_at: new Date().toISOString() })
             .eq("id", threadId);
+        }
+
+        if (handoffActive) {
+          // Return an empty UI message stream — no bot reply while agent is on.
+          const stream = new ReadableStream({
+            start(controller) {
+              controller.enqueue(
+                new TextEncoder().encode(
+                  `data: ${JSON.stringify({ type: "finish" })}\n\n`,
+                ),
+              );
+              controller.close();
+            },
+          });
+          return new Response(stream, {
+            headers: {
+              "Content-Type": "text/event-stream",
+              "Cache-Control": "no-cache",
+              "x-vercel-ai-ui-message-stream": "v1",
+            },
+          });
         }
 
         const gateway = createLovableAiGatewayProvider(key);
@@ -288,18 +319,28 @@ export const Route = createFileRoute("/api/chat")({
             inputSchema: z.object({
               telefone: z.string().min(8),
               motivo: z.string().min(2),
+              nome: z.string().optional(),
             }),
-            execute: async ({ telefone, motivo }) => {
+            execute: async ({ telefone, motivo, nome }) => {
               const phone = normalizePhone(telefone);
               await supabaseAdmin
                 .from("customers")
-                .upsert({ phone }, { onConflict: "phone" });
+                .upsert({ phone, name: nome }, { onConflict: "phone" });
+              await supabaseAdmin
+                .from("chat_threads")
+                .update({
+                  handoff_status: "aguardando",
+                  handoff_requested_at: new Date().toISOString(),
+                  customer_phone: phone,
+                  customer_name: nome ?? null,
+                })
+                .eq("id", threadId);
               return {
                 handoff: true,
                 telefone: phone,
                 motivo,
                 mensagem:
-                  "Pronto! Uma de nossas atendentes vai continuar o atendimento por aqui em instantes 😊",
+                  "Perfeito 😊 Uma de nossas atendentes irá continuar seu atendimento em instantes. Por favor, aguarde.",
               };
             },
           }),
