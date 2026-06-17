@@ -148,67 +148,110 @@ export const Route = createFileRoute("/api/chat")({
               return { cliente: data };
             },
           }),
-          criar_pedido: tool({
+          consultar_agenda: tool({
             description:
-              "Cria um pedido após confirmação explícita do cliente. Calcule subtotal somando preço * quantidade. Taxa de entrega padrão R$ 10,00 quando há endereço.",
+              "Consulta horários disponíveis para retirada de bolos em uma data. Use antes de confirmar qualquer encomenda. Retorna apenas horários livres.",
+            inputSchema: z.object({
+              data: z.string().describe("Data no formato YYYY-MM-DD"),
+            }),
+            execute: async ({ data }) => {
+              const slots = ["09:00", "11:00", "14:00", "16:00", "18:00"];
+              const { data: ocupados, error } = await supabaseAdmin
+                .from("orders")
+                .select("pickup_time")
+                .eq("pickup_date", data)
+                .not("status", "eq", "cancelado");
+              if (error) return { error: error.message };
+              const taken = new Set(
+                (ocupados ?? [])
+                  .map((o) => (o.pickup_time ? String(o.pickup_time).slice(0, 5) : null))
+                  .filter(Boolean) as string[],
+              );
+              const livres = slots.filter((s) => !taken.has(s));
+              return {
+                data,
+                horarios_disponiveis: livres,
+                lotado: livres.length === 0,
+              };
+            },
+          }),
+          criar_encomenda_bolo: tool({
+            description:
+              "Cria uma encomenda de BOLO (somente bolos são aceitos) para retirada no local. Sempre confirme com o cliente antes. Se peso >= 3 kg, exige sinal de 50%.",
             inputSchema: z.object({
               telefone: z.string().min(8),
               nome_cliente: z.string().min(1),
-              itens: z
-                .array(
-                  z.object({
-                    produto: z.string(),
-                    sabor: z.string().optional(),
-                    tamanho: z.string().optional(),
-                    quantidade: z.number().int().positive(),
-                    preco_unitario: z.number().nonnegative(),
-                    observacoes: z.string().optional(),
-                  }),
-                )
-                .min(1),
-              endereco_entrega: z.string().min(3),
-              forma_pagamento: z.string().min(2),
-              taxa_entrega: z.number().nonnegative().default(10),
+              tipo_bolo: z.string().min(1),
+              peso_kg: z.number().positive(),
+              sabores: z.string().min(1),
+              recheio: z.string().min(1),
+              decoracao: z.string().min(1),
+              valor_total: z.number().positive(),
+              data_retirada: z.string().describe("YYYY-MM-DD"),
+              horario_retirada: z.string().describe("HH:MM"),
+              forma_pagamento: z.string().optional(),
               observacoes: z.string().optional(),
             }),
-            execute: async ({
-              telefone,
-              nome_cliente,
-              itens,
-              endereco_entrega,
-              forma_pagamento,
-              taxa_entrega,
-              observacoes,
-            }) => {
-              const phone = normalizePhone(telefone);
+            execute: async (input) => {
+              const phone = normalizePhone(input.telefone);
+              // Re-verifica slot
+              const { data: conflict } = await supabaseAdmin
+                .from("orders")
+                .select("id")
+                .eq("pickup_date", input.data_retirada)
+                .eq("pickup_time", input.horario_retirada)
+                .not("status", "eq", "cancelado")
+                .maybeSingle();
+              if (conflict)
+                return {
+                  error:
+                    "Esse horário acabou de ser preenchido. Por favor, escolha outro horário disponível.",
+                };
+
               const { data: cust } = await supabaseAdmin
                 .from("customers")
                 .upsert(
-                  { phone, name: nome_cliente, address: endereco_entrega },
+                  { phone, name: input.nome_cliente },
                   { onConflict: "phone" },
                 )
-                .select("id, name, phone, address")
+                .select("id, name, phone")
                 .single();
 
-              const subtotal = itens.reduce(
-                (s, i) => s + i.preco_unitario * i.quantidade,
-                0,
-              );
-              const total = subtotal + (taxa_entrega ?? 0);
+              const requires_deposit = input.peso_kg >= 3;
+              const deposit_amount = requires_deposit
+                ? Math.round(input.valor_total * 0.5 * 100) / 100
+                : 0;
+              const status = requires_deposit ? "aguardando_sinal" : "recebido";
+
+              const item = {
+                produto: input.tipo_bolo,
+                peso_kg: input.peso_kg,
+                sabores: input.sabores,
+                recheio: input.recheio,
+                decoracao: input.decoracao,
+                quantidade: 1,
+                preco_unitario: input.valor_total,
+              };
 
               const { data: order, error } = await supabaseAdmin
                 .from("orders")
                 .insert({
                   customer_id: cust?.id ?? null,
-                  customer_snapshot: { nome: nome_cliente, telefone: phone },
-                  items: itens,
-                  subtotal,
-                  delivery_fee: taxa_entrega ?? 0,
-                  total,
-                  payment_method: forma_pagamento,
-                  delivery_address: endereco_entrega,
-                  notes: observacoes,
-                  status: "recebido",
+                  customer_snapshot: { nome: input.nome_cliente, telefone: phone },
+                  items: [item],
+                  subtotal: input.valor_total,
+                  delivery_fee: 0,
+                  total: input.valor_total,
+                  payment_method: input.forma_pagamento ?? null,
+                  delivery_address: null,
+                  notes: input.observacoes,
+                  pickup_date: input.data_retirada,
+                  pickup_time: input.horario_retirada,
+                  cake_weight_kg: input.peso_kg,
+                  filling: input.recheio,
+                  decoration: input.decoracao,
+                  deposit_amount,
+                  status,
                 })
                 .select("order_number, total, status, created_at")
                 .single();
@@ -217,15 +260,46 @@ export const Route = createFileRoute("/api/chat")({
                 sucesso: true,
                 numero_pedido: order.order_number,
                 criado_em: order.created_at,
-                cliente: { nome: nome_cliente, telefone: phone },
-                endereco: endereco_entrega,
-                itens,
-                subtotal,
-                taxa_entrega: taxa_entrega ?? 0,
-                total: order.total,
-                forma_pagamento,
-                observacoes: observacoes ?? null,
+                cliente: { nome: input.nome_cliente, telefone: phone },
+                bolo: {
+                  tipo: input.tipo_bolo,
+                  peso_kg: input.peso_kg,
+                  sabores: input.sabores,
+                  recheio: input.recheio,
+                  decoracao: input.decoracao,
+                },
+                retirada: {
+                  data: input.data_retirada,
+                  horario: input.horario_retirada,
+                  local: "Retirada na loja",
+                },
+                valor_total: input.valor_total,
+                sinal_necessario: requires_deposit,
+                valor_sinal: deposit_amount,
+                forma_pagamento: input.forma_pagamento ?? null,
+                observacoes: input.observacoes ?? null,
                 status: order.status,
+              };
+            },
+          }),
+          solicitar_atendente: tool({
+            description:
+              "Encaminha o cliente para uma atendente humana. Use quando o cliente pedir ajuda, falar com pessoa, orçamento personalizado ou estiver fora do fluxo.",
+            inputSchema: z.object({
+              telefone: z.string().min(8),
+              motivo: z.string().min(2),
+            }),
+            execute: async ({ telefone, motivo }) => {
+              const phone = normalizePhone(telefone);
+              await supabaseAdmin
+                .from("customers")
+                .upsert({ phone }, { onConflict: "phone" });
+              return {
+                handoff: true,
+                telefone: phone,
+                motivo,
+                mensagem:
+                  "Pronto! Uma de nossas atendentes vai continuar o atendimento por aqui em instantes 😊",
               };
             },
           }),

@@ -105,48 +105,72 @@ export type Database = {
       }
       orders: {
         Row: {
+          cake_weight_kg: number | null
           created_at: string
           customer_id: string | null
           customer_snapshot: Json
+          decoration: string | null
           delivery_address: string | null
           delivery_fee: number
+          deposit_amount: number
+          deposit_paid: boolean
+          filling: string | null
+          handoff_requested: boolean
           id: string
           items: Json
           notes: string | null
           order_number: number
           payment_method: string | null
+          pickup_date: string | null
+          pickup_time: string | null
           status: Database["public"]["Enums"]["order_status"]
           subtotal: number
           total: number
           updated_at: string
         }
         Insert: {
+          cake_weight_kg?: number | null
           created_at?: string
           customer_id?: string | null
           customer_snapshot: Json
+          decoration?: string | null
           delivery_address?: string | null
           delivery_fee?: number
+          deposit_amount?: number
+          deposit_paid?: boolean
+          filling?: string | null
+          handoff_requested?: boolean
           id?: string
           items: Json
           notes?: string | null
           order_number?: number
           payment_method?: string | null
+          pickup_date?: string | null
+          pickup_time?: string | null
           status?: Database["public"]["Enums"]["order_status"]
           subtotal: number
           total: number
           updated_at?: string
         }
         Update: {
+          cake_weight_kg?: number | null
           created_at?: string
           customer_id?: string | null
           customer_snapshot?: Json
+          decoration?: string | null
           delivery_address?: string | null
           delivery_fee?: number
+          deposit_amount?: number
+          deposit_paid?: boolean
+          filling?: string | null
+          handoff_requested?: boolean
           id?: string
           items?: Json
           notes?: string | null
           order_number?: number
           payment_method?: string | null
+          pickup_date?: string | null
+          pickup_time?: string | null
           status?: Database["public"]["Enums"]["order_status"]
           subtotal?: number
           total?: number
@@ -250,6 +274,7 @@ export type Database = {
         | "saiu_para_entrega"
         | "entregue"
         | "cancelado"
+        | "aguardando_sinal"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -385,6 +410,7 @@ export const Constants = {
         "saiu_para_entrega",
         "entregue",
         "cancelado",
+        "aguardando_sinal",
       ],
     },
   },

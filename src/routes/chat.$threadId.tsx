@@ -38,78 +38,89 @@ export const Route = createFileRoute("/chat/$threadId")({
   component: ChatThread,
 });
 
-function OrderSummary({ data }: { data: Record<string, unknown> }) {
-  const fmt = (v: unknown) =>
-    typeof v === "number"
-      ? v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
-      : String(v);
-  if (!data?.sucesso) return null;
-  return (
-    <div className="mt-2 rounded-lg border border-primary/30 bg-primary/5 p-4">
-      <div className="font-display text-base font-semibold text-primary">
-        Pedido #{String(data.numero_pedido)} confirmado 🍰
-      </div>
-      <div className="mt-2 grid grid-cols-2 gap-y-1 text-xs">
-        <span className="text-muted-foreground">Subtotal</span>
-        <span className="text-right">{fmt(data.subtotal)}</span>
-        <span className="text-muted-foreground">Taxa de entrega</span>
-        <span className="text-right">{fmt(data.taxa_entrega)}</span>
-        <span className="font-medium">Total</span>
-        <span className="text-right font-medium">{fmt(data.total)}</span>
-      </div>
-    </div>
-  );
-}
-
-type OrderItem = {
-  produto: string;
-  sabor?: string;
-  tamanho?: string;
-  quantidade: number;
-  preco_unitario: number;
-  observacoes?: string;
-};
-type OrderResult = {
+type CakeOrder = {
   sucesso?: boolean;
   numero_pedido?: number | string;
   cliente?: { nome?: string; telefone?: string };
-  endereco?: string;
-  itens?: OrderItem[];
-  subtotal?: number;
-  taxa_entrega?: number;
-  total?: number;
-  forma_pagamento?: string;
+  bolo?: {
+    tipo?: string;
+    peso_kg?: number;
+    sabores?: string;
+    recheio?: string;
+    decoracao?: string;
+  };
+  retirada?: { data?: string; horario?: string; local?: string };
+  valor_total?: number;
+  sinal_necessario?: boolean;
+  valor_sinal?: number;
+  forma_pagamento?: string | null;
   observacoes?: string | null;
+  status?: string;
 };
 
 const BRL = (v: unknown) =>
   Number(v ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
-function buildOrderMessage(d: OrderResult, audience: "cliente" | "loja") {
+function fmtDate(d?: string) {
+  if (!d) return "";
+  const [y, m, day] = d.split("-");
+  return day && m && y ? `${day}/${m}/${y}` : d;
+}
+
+function OrderSummary({ data }: { data: Record<string, unknown> }) {
+  const d = data as CakeOrder;
+  if (!d?.sucesso) return null;
+  return (
+    <div className="mt-2 rounded-lg border border-primary/30 bg-primary/5 p-4 text-sm">
+      <div className="font-display text-base font-semibold text-primary">
+        Pedido #{String(d.numero_pedido)} 🍰
+      </div>
+      <div className="mt-2 space-y-1">
+        {d.cliente?.nome ? <div><span className="text-muted-foreground">Cliente: </span>{d.cliente.nome}</div> : null}
+        {d.bolo?.tipo ? <div><span className="text-muted-foreground">Bolo: </span>{d.bolo.tipo}</div> : null}
+        {d.bolo?.peso_kg ? <div><span className="text-muted-foreground">Peso: </span>{d.bolo.peso_kg} kg</div> : null}
+        {d.bolo?.sabores ? <div><span className="text-muted-foreground">Sabores: </span>{d.bolo.sabores}</div> : null}
+        {d.bolo?.recheio ? <div><span className="text-muted-foreground">Recheio: </span>{d.bolo.recheio}</div> : null}
+        {d.bolo?.decoracao ? <div><span className="text-muted-foreground">Decoração: </span>{d.bolo.decoracao}</div> : null}
+        {d.retirada?.data ? (
+          <div>
+            <span className="text-muted-foreground">Retirada: </span>
+            {fmtDate(d.retirada.data)} às {d.retirada.horario} (retirada na loja)
+          </div>
+        ) : null}
+        <div><span className="text-muted-foreground">Valor total: </span><strong>{BRL(d.valor_total)}</strong></div>
+        {d.sinal_necessario ? (
+          <div className="text-amber-700">
+            <span className="text-muted-foreground">Sinal (50%): </span>
+            <strong>{BRL(d.valor_sinal)}</strong>
+          </div>
+        ) : null}
+        <div><span className="text-muted-foreground">Status: </span>{d.status}</div>
+      </div>
+    </div>
+  );
+}
+
+function buildOrderMessage(d: CakeOrder, audience: "cliente" | "loja") {
   const lines: string[] = [];
-  const header =
+  lines.push(
     audience === "loja"
-      ? `🍰 *Novo pedido #${d.numero_pedido}* — Doce Sofia`
-      : `Olá! Resumo do meu pedido *#${d.numero_pedido}* na Doce Sofia 🍰`;
-  lines.push(header, "");
+      ? `🍰 *Nova encomenda #${d.numero_pedido}* — Doce Sofia`
+      : `Olá! Resumo da minha encomenda *#${d.numero_pedido}* na Doce Sofia 🍰`,
+    "",
+  );
   if (d.cliente?.nome) lines.push(`*Cliente:* ${d.cliente.nome}`);
   if (d.cliente?.telefone) lines.push(`*Telefone:* ${d.cliente.telefone}`);
-  if (d.endereco) lines.push(`*Endereço:* ${d.endereco}`);
-  lines.push("", "*Itens:*");
-  for (const i of d.itens ?? []) {
-    const extras = [i.sabor, i.tamanho].filter(Boolean).join(" · ");
-    lines.push(
-      `• ${i.quantidade}x ${i.produto}${extras ? ` (${extras})` : ""} — ${BRL(
-        i.preco_unitario * i.quantidade,
-      )}`,
-    );
-  }
-  lines.push(
-    "",
-    `Subtotal: ${BRL(d.subtotal)}`,
-    `Entrega: ${BRL(d.taxa_entrega)}`,
-    `*Total: ${BRL(d.total)}*`,
-  );
+  lines.push("", "*Bolo:*");
+  if (d.bolo?.tipo) lines.push(`• Tipo: ${d.bolo.tipo}`);
+  if (d.bolo?.peso_kg) lines.push(`• Peso: ${d.bolo.peso_kg} kg`);
+  if (d.bolo?.sabores) lines.push(`• Sabores: ${d.bolo.sabores}`);
+  if (d.bolo?.recheio) lines.push(`• Recheio: ${d.bolo.recheio}`);
+  if (d.bolo?.decoracao) lines.push(`• Decoração: ${d.bolo.decoracao}`);
+  if (d.retirada?.data)
+    lines.push("", `*Retirada na loja:* ${fmtDate(d.retirada.data)} às ${d.retirada.horario}`);
+  lines.push("", `*Valor total: ${BRL(d.valor_total)}*`);
+  if (d.sinal_necessario) lines.push(`Sinal (50%): ${BRL(d.valor_sinal)}`);
   if (d.forma_pagamento) lines.push(`Pagamento: ${d.forma_pagamento}`);
   if (d.observacoes) lines.push(`Obs.: ${d.observacoes}`);
   return lines.join("\n");
@@ -117,12 +128,11 @@ function buildOrderMessage(d: OrderResult, audience: "cliente" | "loja") {
 
 function waLink(phoneDigits: string | undefined, text: string) {
   const t = encodeURIComponent(text);
-  // wa.me works on desktop e mobile; api.whatsapp.com é bloqueado em alguns navegadores.
   return phoneDigits ? `https://wa.me/${phoneDigits}?text=${t}` : `https://wa.me/?text=${t}`;
 }
 
 function WhatsappLink({ data }: { data: Record<string, unknown> }) {
-  const d = data as OrderResult;
+  const d = data as CakeOrder;
   if (!d?.sucesso) return null;
   const storeRaw = (import.meta.env.VITE_STORE_WHATSAPP as string | undefined) ?? "";
   const storePhone = storeRaw.replace(/\D/g, "");
@@ -244,7 +254,8 @@ function ChatWindow({
                       output?: unknown;
                       errorText?: string;
                     };
-                    const isOrder = p.type === "tool-criar_pedido";
+                    const isOrder =
+                      p.type === "tool-criar_encomenda_bolo" || p.type === "tool-criar_pedido";
                     return (
                       <div key={i} className="w-full">
                         <Tool defaultOpen={false}>
@@ -288,7 +299,7 @@ function ChatWindow({
             ref={inputRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Pergunte sobre o cardápio, faça um pedido ou consulte uma entrega…"
+            placeholder="Pergunte sobre o cardápio ou encomende um bolo para retirar na loja…"
             disabled={isLoading}
           />
           <PromptInputFooter className="justify-end">
@@ -307,10 +318,10 @@ function ChatWindow({
 
 function EmptyState({ onPick }: { onPick: (t: string) => void }) {
   const examples = [
-    "Quais bolos vocês têm disponíveis hoje?",
-    "Quero fazer um pedido de bolo de chocolate",
-    "Qual o status do meu pedido?",
-    "Vocês entregam no meu CEP 18000-000?",
+    "Quais bolos vocês têm no cardápio?",
+    "Quero encomendar um bolo de chocolate para sábado",
+    "Quais horários têm disponíveis amanhã para retirada?",
+    "Falar com uma atendente, por favor",
   ];
   return (
     <div className="mx-auto flex max-w-xl flex-col items-center py-10 text-center">
