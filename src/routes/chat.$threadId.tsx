@@ -209,11 +209,76 @@ function ChatWindow({
     [threadId],
   );
 
-  const { messages, sendMessage, status } = useChat({
+  const { messages, sendMessage, status, setMessages } = useChat({
     id: threadId,
     messages: initialMessages,
     transport,
   });
+
+  const queryClient = useQueryClient();
+  const requestHandoffFn = useServerFn(requestHandoff);
+  const getHandoff = useServerFn(getHandoffStatus);
+
+  const handoffQuery = useQuery({
+    queryKey: ["handoff-status", threadId],
+    queryFn: () => getHandoff({ data: { threadId } }),
+    refetchInterval: 8000,
+  });
+  const handoffStatus = handoffQuery.data?.handoff_status ?? "bot";
+  const handoffActive = handoffStatus === "aguardando" || handoffStatus === "em_atendimento";
+  const agentName = handoffQuery.data?.assigned_agent_name;
+  const waitingTooLong =
+    handoffStatus === "aguardando" &&
+    handoffQuery.data?.handoff_requested_at &&
+    Date.now() - new Date(handoffQuery.data.handoff_requested_at).getTime() > 3 * 60 * 1000;
+
+  // Realtime: receive agent messages for this thread
+  useEffect(() => {
+    const channel = supabase
+      .channel(`thread:${threadId}`)
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "chat_messages", filter: `thread_id=eq.${threadId}` },
+        (payload) => {
+          const row = payload.new as { id: string; role: string; parts: unknown };
+          // Only inject assistant agent messages we don't already have
+          if (row.role !== "assistant") return;
+          setMessages((prev) => {
+            if (prev.some((m) => m.id === row.id)) return prev;
+            const parts = Array.isArray(row.parts) ? row.parts : [];
+            const isAgent = parts.some(
+              (p) => typeof p === "object" && p !== null && (p as { agent?: boolean }).agent,
+            );
+            if (!isAgent) return prev;
+            return [
+              ...prev,
+              { id: row.id, role: "assistant", parts: parts as never } as UIMessage,
+            ];
+          });
+        },
+      )
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "chat_threads", filter: `id=eq.${threadId}` },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ["handoff-status", threadId] });
+        },
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [threadId, setMessages, queryClient]);
+
+  async function handleRequestHandoff() {
+    try {
+      await requestHandoffFn({ data: { threadId } });
+      toast.success("Solicitação enviada — uma atendente vai assumir em instantes.");
+      queryClient.invalidateQueries({ queryKey: ["handoff-status", threadId] });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Falha ao solicitar atendente.");
+    }
+  }
 
   const [input, setInput] = useState("");
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
