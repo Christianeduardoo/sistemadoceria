@@ -41,7 +41,16 @@ export const requestHandoff = createServerFn({ method: "POST" })
       return { ok: true, alreadyRequested: true };
     }
 
-    const patch: Record<string, unknown> = {
+    const patch: {
+      handoff_status: "aguardando";
+      handoff_requested_at: string;
+      handoff_taken_at: null;
+      handoff_ended_at: null;
+      assigned_agent_id: null;
+      assigned_agent_name: null;
+      customer_name?: string;
+      customer_phone?: string;
+    } = {
       handoff_status: "aguardando",
       handoff_requested_at: new Date().toISOString(),
       handoff_taken_at: null,
