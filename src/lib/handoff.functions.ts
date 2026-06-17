@@ -114,15 +114,17 @@ export const getThreadFull = createServerFn({ method: "POST" })
       .eq("thread_id", data.threadId)
       .order("created_at", { ascending: true });
 
-    let customer = null as null | Record<string, unknown>;
-    let orders: Array<Record<string, unknown>> = [];
+    type CustomerRow = { id: string; name: string | null; phone: string; address: string | null; cep: string | null; preferences: string | null } | null;
+    type OrderRow = { order_number: number; total: number; status: string; pickup_date: string | null; pickup_time: string | null; items: unknown; created_at: string };
+    let customer: CustomerRow = null;
+    let orders: OrderRow[] = [];
     if (thread.customer_phone) {
       const { data: c } = await supabaseAdmin
         .from("customers")
-        .select("*")
+        .select("id, name, phone, address, cep, preferences")
         .eq("phone", thread.customer_phone)
         .maybeSingle();
-      customer = c ?? null;
+      customer = (c as CustomerRow) ?? null;
       if (c?.id) {
         const { data: o } = await supabaseAdmin
           .from("orders")
@@ -130,7 +132,7 @@ export const getThreadFull = createServerFn({ method: "POST" })
           .eq("customer_id", c.id)
           .order("created_at", { ascending: false })
           .limit(10);
-        orders = o ?? [];
+        orders = (o ?? []) as OrderRow[];
       }
     }
     return { thread, messages: messages ?? [], customer, orders };
