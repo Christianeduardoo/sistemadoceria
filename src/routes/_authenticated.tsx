@@ -39,6 +39,7 @@ function AdminLayout() {
           </Link>
           <nav className="flex items-center gap-1">
             <NavItem to="/admin" icon={<ShoppingBag className="h-4 w-4" />} label="Pedidos" />
+            <NavItem to="/admin/atendimentos" icon={<Headset className="h-4 w-4" />} label="Atendimentos" />
             <NavItem to="/admin/dashboard" icon={<LayoutDashboard className="h-4 w-4" />} label="Dashboard" />
             <NavItem to="/admin/products" icon={<Package className="h-4 w-4" />} label="Produtos" />
             <NavItem to="/admin/customers" icon={<Users className="h-4 w-4" />} label="Clientes" />
