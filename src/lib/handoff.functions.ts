@@ -115,7 +115,7 @@ export const getThreadFull = createServerFn({ method: "POST" })
       .order("created_at", { ascending: true });
 
     type CustomerRow = { id: string; name: string | null; phone: string; address: string | null; cep: string | null; preferences: string | null } | null;
-    type OrderRow = { order_number: number; total: number; status: string; pickup_date: string | null; pickup_time: string | null; items: unknown; created_at: string };
+    type OrderRow = { order_number: number; total: number; status: string; pickup_date: string | null; pickup_time: string | null; items: unknown[]; created_at: string };
     let customer: CustomerRow = null;
     let orders: OrderRow[] = [];
     if (thread.customer_phone) {
