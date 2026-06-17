@@ -318,10 +318,10 @@ function ChatWindow({
 
 function EmptyState({ onPick }: { onPick: (t: string) => void }) {
   const examples = [
-    "Quais bolos vocês têm disponíveis hoje?",
-    "Quero fazer um pedido de bolo de chocolate",
-    "Qual o status do meu pedido?",
-    "Vocês entregam no meu CEP 18000-000?",
+    "Quais bolos vocês têm no cardápio?",
+    "Quero encomendar um bolo de chocolate para sábado",
+    "Quais horários têm disponíveis amanhã para retirada?",
+    "Falar com uma atendente, por favor",
   ];
   return (
     <div className="mx-auto flex max-w-xl flex-col items-center py-10 text-center">
