@@ -254,7 +254,8 @@ function ChatWindow({
                       output?: unknown;
                       errorText?: string;
                     };
-                    const isOrder = p.type === "tool-criar_pedido";
+                    const isOrder =
+                      p.type === "tool-criar_encomenda_bolo" || p.type === "tool-criar_pedido";
                     return (
                       <div key={i} className="w-full">
                         <Tool defaultOpen={false}>
