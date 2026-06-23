@@ -68,7 +68,7 @@ function NavItem({
   icon,
   label,
 }: {
-  to: "/admin" | "/admin/dashboard" | "/admin/products" | "/admin/customers" | "/admin/atendimentos";
+  to: "/admin" | "/admin/dashboard" | "/admin/products" | "/admin/producao" | "/admin/customers" | "/admin/atendimentos";
   icon: React.ReactNode;
   label: string;
 }) {
