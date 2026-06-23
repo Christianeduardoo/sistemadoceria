@@ -181,34 +181,21 @@ export const Route = createFileRoute("/api/chat")({
           }),
           consultar_agenda: tool({
             description:
-              "Consulta horários disponíveis para retirada de bolos em uma data. Use antes de confirmar qualquer encomenda. Retorna apenas horários livres.",
+              "Consulta horários disponíveis para retirada de bolos em uma data. Use antes de confirmar qualquer encomenda. Retorna apenas horários livres respeitando: capacidade da manhã (até 15 bolos), capacidade da tarde, bloqueio de domingos (sem produção) e prazo de sábado 15h para retiradas no domingo.",
             inputSchema: z.object({
               data: z.string().describe("Data no formato YYYY-MM-DD"),
             }),
             execute: async ({ data }) => {
-              const slots = ["09:00", "11:00", "14:00", "16:00", "18:00"];
-              const { data: ocupados, error } = await supabaseAdmin
-                .from("orders")
-                .select("pickup_time")
-                .eq("pickup_date", data)
-                .not("status", "eq", "cancelado");
-              if (error) return { error: error.message };
-              const taken = new Set(
-                (ocupados ?? [])
-                  .map((o) => (o.pickup_time ? String(o.pickup_time).slice(0, 5) : null))
-                  .filter(Boolean) as string[],
+              const { loadSettings, computeAgenda } = await import(
+                "@/lib/scheduling.server"
               );
-              const livres = slots.filter((s) => !taken.has(s));
-              return {
-                data,
-                horarios_disponiveis: livres,
-                lotado: livres.length === 0,
-              };
+              const settings = await loadSettings(supabaseAdmin);
+              return await computeAgenda(supabaseAdmin, data, settings);
             },
           }),
           criar_encomenda_bolo: tool({
             description:
-              "Cria uma encomenda de BOLO (somente bolos são aceitos) para retirada no local. Sempre confirme com o cliente antes. Se peso >= 3 kg, exige sinal de 50%.",
+              "Cria uma encomenda de BOLO (somente bolos são aceitos) para retirada no local. Sempre confirme com o cliente antes. A confeitaria trabalha apenas com decoração padrão — NUNCA pergunte sobre tema/personalização. Se peso >= 3 kg, exige sinal de 50%.",
             inputSchema: z.object({
               telefone: z.string().min(8),
               nome_cliente: z.string().min(1),
@@ -216,7 +203,6 @@ export const Route = createFileRoute("/api/chat")({
               peso_kg: z.number().positive(),
               sabores: z.string().min(1),
               recheio: z.string().min(1),
-              decoracao: z.string().min(1),
               valor_total: z.number().positive(),
               data_retirada: z.string().describe("YYYY-MM-DD"),
               horario_retirada: z.string().describe("HH:MM"),
@@ -225,19 +211,40 @@ export const Route = createFileRoute("/api/chat")({
             }),
             execute: async (input) => {
               const phone = normalizePhone(input.telefone);
-              // Re-verifica slot
-              const { data: conflict } = await supabaseAdmin
-                .from("orders")
-                .select("id")
-                .eq("pickup_date", input.data_retirada)
-                .eq("pickup_time", input.horario_retirada)
-                .not("status", "eq", "cancelado")
-                .maybeSingle();
-              if (conflict)
+              const { loadSettings, computeAgenda, isPickupDateAcceptable } =
+                await import("@/lib/scheduling.server");
+              const settings = await loadSettings(supabaseAdmin);
+
+              // 1. Sunday / cutoff check
+              const acceptable = isPickupDateAcceptable(
+                input.data_retirada,
+                settings,
+              );
+              if (!acceptable.ok) {
+                return { error: acceptable.reason ?? "Data indisponível." };
+              }
+
+              // 2. Slot must currently be free (capacity + per-slot)
+              const agenda = await computeAgenda(
+                supabaseAdmin,
+                input.data_retirada,
+                settings,
+              );
+              if (!agenda.horarios_disponiveis.includes(input.horario_retirada)) {
+                if (agenda.manha_lotada &&
+                    settings.morning_slots.includes(input.horario_retirada)) {
+                  return {
+                    error:
+                      "Os horários da manhã já atingiram nossa capacidade máxima de produção 😊 Posso verificar os horários disponíveis da tarde para você.",
+                    horarios_disponiveis: agenda.horarios_disponiveis,
+                  };
+                }
                 return {
                   error:
-                    "Esse horário acabou de ser preenchido. Por favor, escolha outro horário disponível.",
+                    "Esse horário não está mais disponível. Por favor, escolha outro horário.",
+                  horarios_disponiveis: agenda.horarios_disponiveis,
                 };
+              }
 
               const { data: cust } = await supabaseAdmin
                 .from("customers")
@@ -259,7 +266,7 @@ export const Route = createFileRoute("/api/chat")({
                 peso_kg: input.peso_kg,
                 sabores: input.sabores,
                 recheio: input.recheio,
-                decoracao: input.decoracao,
+                decoracao: "Padrão da confeitaria",
                 quantidade: 1,
                 preco_unitario: input.valor_total,
               };
@@ -280,7 +287,7 @@ export const Route = createFileRoute("/api/chat")({
                   pickup_time: input.horario_retirada,
                   cake_weight_kg: input.peso_kg,
                   filling: input.recheio,
-                  decoration: input.decoracao,
+                  decoration: "Padrão da confeitaria",
                   deposit_amount,
                   status,
                 })
@@ -297,7 +304,7 @@ export const Route = createFileRoute("/api/chat")({
                   peso_kg: input.peso_kg,
                   sabores: input.sabores,
                   recheio: input.recheio,
-                  decoracao: input.decoracao,
+                  decoracao: "Padrão da confeitaria",
                 },
                 retirada: {
                   data: input.data_retirada,
