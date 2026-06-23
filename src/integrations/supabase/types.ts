@@ -251,6 +251,48 @@ export type Database = {
           },
         ]
       }
+      production_settings: {
+        Row: {
+          afternoon_limit: number
+          afternoon_slots: string[]
+          created_at: string
+          id: string
+          morning_limit: number
+          morning_slots: string[]
+          per_slot_limit: number
+          sunday_cutoff_dow: number
+          sunday_cutoff_time: string
+          sunday_production_blocked: boolean
+          updated_at: string
+        }
+        Insert: {
+          afternoon_limit?: number
+          afternoon_slots?: string[]
+          created_at?: string
+          id?: string
+          morning_limit?: number
+          morning_slots?: string[]
+          per_slot_limit?: number
+          sunday_cutoff_dow?: number
+          sunday_cutoff_time?: string
+          sunday_production_blocked?: boolean
+          updated_at?: string
+        }
+        Update: {
+          afternoon_limit?: number
+          afternoon_slots?: string[]
+          created_at?: string
+          id?: string
+          morning_limit?: number
+          morning_slots?: string[]
+          per_slot_limit?: number
+          sunday_cutoff_dow?: number
+          sunday_cutoff_time?: string
+          sunday_production_blocked?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
       products: {
         Row: {
           available: boolean

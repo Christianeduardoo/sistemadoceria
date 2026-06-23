@@ -1,6 +1,6 @@
 import { createFileRoute, Link, Outlet, redirect, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Headset, LayoutDashboard, LogOut, Package, ShoppingBag, Users } from "lucide-react";
+import { CalendarClock, Headset, LayoutDashboard, LogOut, Package, ShoppingBag, Users } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -42,6 +42,7 @@ function AdminLayout() {
             <NavItem to="/admin/atendimentos" icon={<Headset className="h-4 w-4" />} label="Atendimentos" />
             <NavItem to="/admin/dashboard" icon={<LayoutDashboard className="h-4 w-4" />} label="Dashboard" />
             <NavItem to="/admin/products" icon={<Package className="h-4 w-4" />} label="Produtos" />
+            <NavItem to="/admin/producao" icon={<CalendarClock className="h-4 w-4" />} label="Produção" />
             <NavItem to="/admin/customers" icon={<Users className="h-4 w-4" />} label="Clientes" />
           </nav>
           <div className="flex items-center gap-3">
@@ -67,7 +68,7 @@ function NavItem({
   icon,
   label,
 }: {
-  to: "/admin" | "/admin/dashboard" | "/admin/products" | "/admin/customers" | "/admin/atendimentos";
+  to: "/admin" | "/admin/dashboard" | "/admin/products" | "/admin/producao" | "/admin/customers" | "/admin/atendimentos";
   icon: React.ReactNode;
   label: string;
 }) {

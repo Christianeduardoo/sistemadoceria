@@ -221,3 +221,54 @@ export const getDashboardStats = createServerFn({ method: "GET" })
       topProdutos: topProducts,
     };
   });
+
+const ProductionSettingsInput = z.object({
+  morning_slots: z.array(z.string().regex(/^\d{2}:\d{2}$/)).min(1),
+  afternoon_slots: z.array(z.string().regex(/^\d{2}:\d{2}$/)).min(1),
+  morning_limit: z.number().int().min(1).max(500),
+  afternoon_limit: z.number().int().min(1).max(500),
+  per_slot_limit: z.number().int().min(1).max(100),
+  sunday_production_blocked: z.boolean(),
+  sunday_cutoff_dow: z.number().int().min(0).max(6),
+  sunday_cutoff_time: z.string().regex(/^\d{2}:\d{2}$/),
+});
+
+export const getProductionSettings = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    if (!(await ensureAdmin(context.userId))) throw new Error("Forbidden");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await supabaseAdmin
+      .from("production_settings")
+      .select("*")
+      .limit(1)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    return data;
+  });
+
+export const updateProductionSettings = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => ProductionSettingsInput.parse(input))
+  .handler(async ({ data, context }) => {
+    if (!(await ensureAdmin(context.userId))) throw new Error("Forbidden");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: existing } = await supabaseAdmin
+      .from("production_settings")
+      .select("id")
+      .limit(1)
+      .maybeSingle();
+    if (existing) {
+      const { error } = await supabaseAdmin
+        .from("production_settings")
+        .update(data)
+        .eq("id", existing.id);
+      if (error) throw new Error(error.message);
+    } else {
+      const { error } = await supabaseAdmin
+        .from("production_settings")
+        .insert(data);
+      if (error) throw new Error(error.message);
+    }
+    return { ok: true };
+  });
