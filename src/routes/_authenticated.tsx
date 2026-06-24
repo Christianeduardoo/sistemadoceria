@@ -1,11 +1,14 @@
 import { createFileRoute, Link, Outlet, redirect, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { CalendarClock, Headset, LayoutDashboard, LogOut, Menu, Package, ShoppingBag, Users } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
+import { CalendarClock, Headset, LayoutDashboard, LogOut, Menu, Package, ShieldCheck, ShoppingBag, Users } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { SofiaLogo } from "@/components/sofia-logo";
+import { getMyRoles } from "@/lib/users.functions";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated")({
@@ -18,27 +21,62 @@ export const Route = createFileRoute("/_authenticated")({
   component: AdminLayout,
 });
 
-const NAV_ITEMS = [
+type NavItemDef = {
+  to: "/admin" | "/admin/dashboard" | "/admin/products" | "/admin/producao" | "/admin/customers" | "/admin/atendimentos" | "/admin/users";
+  icon: typeof ShoppingBag;
+  label: string;
+  adminOnly?: boolean;
+};
+
+const NAV_ITEMS: readonly NavItemDef[] = [
   { to: "/admin", icon: ShoppingBag, label: "Pedidos" },
   { to: "/admin/atendimentos", icon: Headset, label: "Atendimentos" },
-  { to: "/admin/dashboard", icon: LayoutDashboard, label: "Dashboard" },
-  { to: "/admin/products", icon: Package, label: "Produtos" },
-  { to: "/admin/producao", icon: CalendarClock, label: "Produção" },
-  { to: "/admin/customers", icon: Users, label: "Clientes" },
+  { to: "/admin/dashboard", icon: LayoutDashboard, label: "Dashboard", adminOnly: true },
+  { to: "/admin/products", icon: Package, label: "Produtos", adminOnly: true },
+  { to: "/admin/producao", icon: CalendarClock, label: "Produção", adminOnly: true },
+  { to: "/admin/customers", icon: Users, label: "Clientes", adminOnly: true },
+  { to: "/admin/users", icon: ShieldCheck, label: "Usuários", adminOnly: true },
 ] as const;
 
 function AdminLayout() {
   const navigate = useNavigate();
+  const fetchRoles = useServerFn(getMyRoles);
   const [email, setEmail] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [checking, setChecking] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setEmail(data.user?.email ?? null));
-  }, []);
+    fetchRoles({})
+      .then((r) => {
+        if (!r.isAuthorized) {
+          toast.error("Acesso restrito.");
+          supabase.auth.signOut().finally(() => navigate({ to: "/auth", replace: true }));
+          return;
+        }
+        setIsAdmin(r.isAdmin);
+        setChecking(false);
+      })
+      .catch(() => {
+        toast.error("Acesso restrito.");
+        supabase.auth.signOut().finally(() => navigate({ to: "/auth", replace: true }));
+      });
+  }, [fetchRoles, navigate]);
 
   async function signOut() {
     await supabase.auth.signOut();
     navigate({ to: "/auth", replace: true });
+  }
+
+  const visibleItems = NAV_ITEMS.filter((item) => !item.adminOnly || isAdmin);
+
+  if (checking) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center text-sm text-muted-foreground">
+        Verificando permissões…
+      </div>
+    );
   }
 
   return (
@@ -59,7 +97,7 @@ function AdminLayout() {
                   </SheetTitle>
                 </SheetHeader>
                 <nav className="flex flex-col gap-1 p-3">
-                  {NAV_ITEMS.map((item) => (
+                  {visibleItems.map((item) => (
                     <NavItem
                       key={item.to}
                       to={item.to}
@@ -77,7 +115,7 @@ function AdminLayout() {
             </Link>
           </div>
           <nav className="hidden items-center gap-1 lg:flex">
-            {NAV_ITEMS.map((item) => (
+            {visibleItems.map((item) => (
               <NavItem
                 key={item.to}
                 to={item.to}
@@ -89,6 +127,7 @@ function AdminLayout() {
           <div className="flex items-center gap-2">
             <span className="hidden max-w-[160px] truncate text-xs text-muted-foreground md:inline">
               {email}
+              {!isAdmin && <span className="ml-1 text-[10px] uppercase">· atendente</span>}
             </span>
             <Button size="sm" variant="ghost" onClick={signOut} aria-label="Sair" className="min-h-11">
               <LogOut className="h-4 w-4" />
@@ -111,7 +150,7 @@ function NavItem({
   onClick,
   mobile,
 }: {
-  to: "/admin" | "/admin/dashboard" | "/admin/products" | "/admin/producao" | "/admin/customers" | "/admin/atendimentos";
+  to: NavItemDef["to"];
   icon: React.ReactNode;
   label: string;
   onClick?: () => void;
