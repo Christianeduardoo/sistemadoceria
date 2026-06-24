@@ -275,7 +275,7 @@ function ConversationPanel({ threadId, onBack }: { threadId: string; onBack?: ()
             </div>
             <p className="truncate text-xs text-muted-foreground">{phone || "Telefone não informado"}</p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="col-span-2 flex flex-wrap gap-2 sm:col-span-1">
             {canTake ? (
               <Button size="sm" onClick={() => take.mutate()} disabled={take.isPending}>
                 <UserRoundCheck className="h-4 w-4" /> Assumir Atendimento
