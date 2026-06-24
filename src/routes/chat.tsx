@@ -1,9 +1,10 @@
 import { createFileRoute, Link, Outlet, useNavigate, useParams } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
-import { Plus, Trash2, MessageCircle, Settings } from "lucide-react";
+import { Plus, Trash2, MessageCircle, Settings, Menu } from "lucide-react";
 import { SofiaLogo } from "@/components/sofia-logo";
 import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import {
   createThread,
