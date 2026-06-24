@@ -11,6 +11,7 @@ import { SofiaLogo } from "@/components/sofia-logo";
 import { claimAdminIfFirst } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/auth")({
+  ssr: false,
   head: () => ({ meta: [{ title: "Entrar — Painel Doce Sofia" }] }),
   component: AuthPage,
 });

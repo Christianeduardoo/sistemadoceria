@@ -88,15 +88,15 @@ function AtendimentosPage() {
   }, [queue, selectedId]);
 
   return (
-    <div className="flex h-[calc(100dvh-160px)] flex-col gap-4">
-      <header className="flex items-center justify-between">
-        <div>
-          <h1 className="font-display text-2xl">Atendimentos</h1>
-          <p className="text-sm text-muted-foreground">
-            Fila de clientes aguardando atendimento humano e conversas em andamento.
+    <div className="flex h-[calc(100dvh-160px)] min-h-[480px] flex-col gap-4">
+      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 sm:flex sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="font-display text-xl sm:text-2xl">Atendimentos</h1>
+          <p className="text-xs text-muted-foreground sm:text-sm">
+            Fila e conversas em andamento.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <Headset className="h-5 w-5 text-muted-foreground" />
           <span className="text-sm">
             <strong>{aguardando}</strong> aguardando
@@ -105,7 +105,12 @@ function AtendimentosPage() {
       </header>
 
       <div className="grid min-h-0 flex-1 grid-cols-12 gap-4">
-        <aside className="col-span-12 min-h-0 overflow-y-auto rounded-lg border border-border bg-card md:col-span-4">
+        <aside
+          className={cn(
+            "col-span-12 min-h-0 overflow-y-auto rounded-lg border border-border bg-card md:col-span-4",
+            selectedId && "hidden md:block",
+          )}
+        >
           {queue.length === 0 ? (
             <div className="p-6 text-center text-sm text-muted-foreground">
               Nenhum atendimento na fila no momento.
@@ -129,7 +134,7 @@ function AtendimentosPage() {
                     </div>
                     <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                       <span className="truncate">{t.customer_phone || "—"}</span>
-                      <span>{timeAgo(t.handoff_requested_at)}</span>
+                      <span className="shrink-0">{timeAgo(t.handoff_requested_at)}</span>
                     </div>
                     {t.last_message_preview ? (
                       <p className="truncate text-xs text-muted-foreground">
@@ -148,9 +153,14 @@ function AtendimentosPage() {
           )}
         </aside>
 
-        <section className="col-span-12 min-h-0 rounded-lg border border-border bg-card md:col-span-8">
+        <section
+          className={cn(
+            "col-span-12 min-h-0 rounded-lg border border-border bg-card md:col-span-8",
+            !selectedId && "hidden md:block",
+          )}
+        >
           {selectedId ? (
-            <ConversationPanel threadId={selectedId} />
+            <ConversationPanel threadId={selectedId} onBack={() => setSelectedId(null)} />
           ) : (
             <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
               Selecione uma conversa.
@@ -162,7 +172,7 @@ function AtendimentosPage() {
   );
 }
 
-function ConversationPanel({ threadId }: { threadId: string }) {
+function ConversationPanel({ threadId, onBack }: { threadId: string; onBack?: () => void }) {
   const queryClient = useQueryClient();
   const getFull = useServerFn(getThreadFull);
   const takeFn = useServerFn(takeHandoff);
@@ -252,15 +262,20 @@ function ConversationPanel({ threadId }: { threadId: string }) {
   return (
     <div className="grid h-full grid-cols-12">
       <div className="col-span-12 flex h-full min-h-0 flex-col md:col-span-8">
-        <header className="flex items-center justify-between border-b border-border px-4 py-3">
-          <div>
-            <div className="flex items-center gap-2 font-medium">
-              {(thread as { customer_name: string | null }).customer_name || phone || "Cliente"}
+        <header className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-2 border-b border-border px-3 py-3 sm:flex sm:items-center sm:justify-between sm:px-4">
+          {onBack ? (
+            <Button size="sm" variant="ghost" className="md:hidden min-h-11" onClick={onBack} aria-label="Voltar">
+              ←
+            </Button>
+          ) : null}
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2 font-medium">
+              <span className="truncate">{(thread as { customer_name: string | null }).customer_name || phone || "Cliente"}</span>
               <StatusBadge s={status} />
             </div>
-            <p className="text-xs text-muted-foreground">{phone || "Telefone não informado"}</p>
+            <p className="truncate text-xs text-muted-foreground">{phone || "Telefone não informado"}</p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="col-span-2 flex flex-wrap gap-2 sm:col-span-1">
             {canTake ? (
               <Button size="sm" onClick={() => take.mutate()} disabled={take.isPending}>
                 <UserRoundCheck className="h-4 w-4" /> Assumir Atendimento
