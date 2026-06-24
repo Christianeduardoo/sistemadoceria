@@ -172,7 +172,7 @@ function AtendimentosPage() {
   );
 }
 
-function ConversationPanel({ threadId }: { threadId: string }) {
+function ConversationPanel({ threadId, onBack }: { threadId: string; onBack?: () => void }) {
   const queryClient = useQueryClient();
   const getFull = useServerFn(getThreadFull);
   const takeFn = useServerFn(takeHandoff);
