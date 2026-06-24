@@ -87,6 +87,68 @@ function ChatLayout() {
     if (activeId === id) navigate({ to: "/chat" });
   }
 
+  const ThreadList = (
+    <>
+      <div className="px-3 py-3">
+        <Button onClick={handleNew} className="w-full justify-start gap-2 min-h-11">
+          <Plus className="h-4 w-4" />
+          Nova conversa
+        </Button>
+      </div>
+      <div className="flex-1 overflow-y-auto px-2 pb-3">
+        {threads.length === 0 ? (
+          <p className="px-3 py-6 text-center text-xs text-muted-foreground">
+            Comece uma nova conversa com a Sofia.
+          </p>
+        ) : (
+          <ul className="space-y-1">
+            {threads.map((t) => {
+              const active = t.id === activeId;
+              return (
+                <li key={t.id}>
+                  <div
+                    className={cn(
+                      "group flex items-center gap-2 rounded-md px-2 py-2 text-sm transition-colors",
+                      active
+                        ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                        : "hover:bg-sidebar-accent/60",
+                    )}
+                  >
+                    <Link
+                      to="/chat/$threadId"
+                      params={{ threadId: t.id }}
+                      onClick={() => setMobileOpen(false)}
+                      className="flex min-w-0 flex-1 items-center gap-2 py-1"
+                    >
+                      <MessageCircle className="h-3.5 w-3.5 shrink-0 text-primary" />
+                      <span className="truncate">{t.title}</span>
+                    </Link>
+                    <button
+                      onClick={(e) => handleDelete(t.id, e)}
+                      className="p-1 opacity-60 transition-opacity hover:text-destructive md:opacity-0 md:group-hover:opacity-100"
+                      aria-label="Excluir conversa"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+      <div className="border-t border-border px-3 py-3">
+        <Link
+          to="/auth"
+          className="flex items-center gap-2 rounded-md px-2 py-2 text-xs text-muted-foreground hover:bg-sidebar-accent/60"
+        >
+          <Settings className="h-3.5 w-3.5" />
+          Painel administrativo
+        </Link>
+      </div>
+    </>
+  );
+
   return (
     <div className="flex h-dvh w-full overflow-hidden">
       <aside className="hidden md:flex w-72 flex-col border-r border-border bg-sidebar/80 backdrop-blur">
@@ -95,70 +157,30 @@ function ChatLayout() {
             <SofiaLogo />
           </Link>
         </div>
-        <div className="px-3 py-3">
-          <Button onClick={handleNew} className="w-full justify-start gap-2" size="sm">
-            <Plus className="h-4 w-4" />
-            Nova conversa
-          </Button>
-        </div>
-        <div className="flex-1 overflow-y-auto px-2 pb-3">
-          {threads.length === 0 ? (
-            <p className="px-3 py-6 text-center text-xs text-muted-foreground">
-              Comece uma nova conversa com a Sofia.
-            </p>
-          ) : (
-            <ul className="space-y-1">
-              {threads.map((t) => {
-                const active = t.id === activeId;
-                return (
-                  <li key={t.id}>
-                    <div
-                      className={cn(
-                        "group flex items-center gap-2 rounded-md px-2 py-2 text-sm transition-colors",
-                        active
-                          ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                          : "hover:bg-sidebar-accent/60",
-                      )}
-                    >
-                      <Link
-                        to="/chat/$threadId"
-                        params={{ threadId: t.id }}
-                        className="flex min-w-0 flex-1 items-center gap-2"
-                      >
-                        <MessageCircle className="h-3.5 w-3.5 shrink-0 text-primary" />
-                        <span className="truncate">{t.title}</span>
-                      </Link>
-                      <button
-                        onClick={(e) => handleDelete(t.id, e)}
-                        className="opacity-0 transition-opacity hover:text-destructive group-hover:opacity-100"
-                        aria-label="Excluir conversa"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
-        <div className="border-t border-border px-3 py-3">
-          <Link
-            to="/auth"
-            className="flex items-center gap-2 rounded-md px-2 py-1.5 text-xs text-muted-foreground hover:bg-sidebar-accent/60"
-          >
-            <Settings className="h-3.5 w-3.5" />
-            Painel administrativo
-          </Link>
-        </div>
+        {ThreadList}
       </aside>
       <main className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center justify-between gap-2 border-b border-border bg-background/70 px-4 py-3 backdrop-blur md:hidden">
-          <Link to="/chat">
+        <header className="flex items-center justify-between gap-2 border-b border-border bg-background/70 px-3 py-2 backdrop-blur md:hidden">
+          <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+            <SheetTrigger asChild>
+              <Button size="icon" variant="ghost" aria-label="Abrir menu" className="min-h-11 min-w-11">
+                <Menu className="h-5 w-5" />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="flex w-[85vw] max-w-sm flex-col p-0">
+              <SheetHeader className="border-b border-border p-4 text-left">
+                <SheetTitle>
+                  <SofiaLogo />
+                </SheetTitle>
+              </SheetHeader>
+              {ThreadList}
+            </SheetContent>
+          </Sheet>
+          <Link to="/chat" className="flex-1 text-center">
             <SofiaLogo />
           </Link>
-          <Button size="sm" variant="ghost" onClick={handleNew}>
-            <Plus className="h-4 w-4" />
+          <Button size="icon" variant="ghost" onClick={handleNew} aria-label="Nova conversa" className="min-h-11 min-w-11">
+            <Plus className="h-5 w-5" />
           </Button>
         </header>
         <Outlet />
