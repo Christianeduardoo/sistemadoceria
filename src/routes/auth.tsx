@@ -1,5 +1,4 @@
-import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -8,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SofiaLogo } from "@/components/sofia-logo";
-import { claimAdminIfFirst } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
@@ -18,8 +16,6 @@ export const Route = createFileRoute("/auth")({
 
 function AuthPage() {
   const navigate = useNavigate();
-  const claim = useServerFn(claimAdminIfFirst);
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -34,19 +30,8 @@ function AuthPage() {
     e.preventDefault();
     setLoading(true);
     try {
-      if (mode === "signin") {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
-      } else {
-        const { error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: { emailRedirectTo: `${window.location.origin}/admin` },
-        });
-        if (error) throw error;
-      }
-      // Try to grant admin role if this is the first user
-      await claim({}).catch(() => {});
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) throw error;
       toast.success("Bem-vindo(a)!");
       navigate({ to: "/admin" });
     } catch (err) {
@@ -90,26 +75,20 @@ function AuthPage() {
               id="password"
               type="password"
               required
-              minLength={6}
+              minLength={8}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              autoComplete={mode === "signin" ? "current-password" : "new-password"}
+              autoComplete="current-password"
             />
           </div>
           <Button type="submit" className="w-full" disabled={loading}>
-            {loading ? "Aguarde…" : mode === "signin" ? "Entrar" : "Criar conta"}
+            {loading ? "Aguarde…" : "Entrar"}
           </Button>
         </form>
 
-        <p className="mt-4 text-center text-xs text-muted-foreground">
-          {mode === "signin" ? "Ainda não tem conta?" : "Já tem uma conta?"}{" "}
-          <button
-            type="button"
-            className="font-medium text-primary hover:underline"
-            onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
-          >
-            {mode === "signin" ? "Criar conta" : "Entrar"}
-          </button>
+        <p className="mt-6 text-center text-[11px] leading-relaxed text-muted-foreground">
+          Esta área é exclusiva para a equipe autorizada. Novos acessos são criados
+          apenas pelo proprietário da confeitaria.
         </p>
 
         <div className="mt-6 border-t border-border pt-4 text-center">
@@ -121,5 +100,3 @@ function AuthPage() {
     </div>
   );
 }
-
-void redirect;
