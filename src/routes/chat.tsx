@@ -52,6 +52,7 @@ function ChatLayout() {
   const listFn = useServerFn(listThreadsByIds);
   const createFn = useServerFn(createThread);
   const deleteFn = useServerFn(deleteThread);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   const [threads, setThreads] = useState<
     Array<{ id: string; title: string; updated_at: string }>
@@ -72,6 +73,7 @@ function ChatLayout() {
     const t = await createFn({ data: {} });
     const ids = [t.id, ...readLocalIds().filter((x) => x !== t.id)];
     writeLocalIds(ids);
+    setMobileOpen(false);
     navigate({ to: "/chat/$threadId", params: { threadId: t.id } });
   }
 
