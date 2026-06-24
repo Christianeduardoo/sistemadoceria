@@ -262,13 +262,18 @@ function ConversationPanel({ threadId, onBack }: { threadId: string; onBack?: ()
   return (
     <div className="grid h-full grid-cols-12">
       <div className="col-span-12 flex h-full min-h-0 flex-col md:col-span-8">
-        <header className="flex items-center justify-between border-b border-border px-4 py-3">
-          <div>
-            <div className="flex items-center gap-2 font-medium">
-              {(thread as { customer_name: string | null }).customer_name || phone || "Cliente"}
+        <header className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-2 border-b border-border px-3 py-3 sm:flex sm:items-center sm:justify-between sm:px-4">
+          {onBack ? (
+            <Button size="sm" variant="ghost" className="md:hidden min-h-11" onClick={onBack} aria-label="Voltar">
+              ←
+            </Button>
+          ) : null}
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2 font-medium">
+              <span className="truncate">{(thread as { customer_name: string | null }).customer_name || phone || "Cliente"}</span>
               <StatusBadge s={status} />
             </div>
-            <p className="text-xs text-muted-foreground">{phone || "Telefone não informado"}</p>
+            <p className="truncate text-xs text-muted-foreground">{phone || "Telefone não informado"}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             {canTake ? (
