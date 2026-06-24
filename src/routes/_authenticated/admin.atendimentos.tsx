@@ -88,15 +88,15 @@ function AtendimentosPage() {
   }, [queue, selectedId]);
 
   return (
-    <div className="flex h-[calc(100dvh-160px)] flex-col gap-4">
-      <header className="flex items-center justify-between">
-        <div>
-          <h1 className="font-display text-2xl">Atendimentos</h1>
-          <p className="text-sm text-muted-foreground">
-            Fila de clientes aguardando atendimento humano e conversas em andamento.
+    <div className="flex h-[calc(100dvh-160px)] min-h-[480px] flex-col gap-4">
+      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 sm:flex sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="font-display text-xl sm:text-2xl">Atendimentos</h1>
+          <p className="text-xs text-muted-foreground sm:text-sm">
+            Fila e conversas em andamento.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <Headset className="h-5 w-5 text-muted-foreground" />
           <span className="text-sm">
             <strong>{aguardando}</strong> aguardando
@@ -105,7 +105,12 @@ function AtendimentosPage() {
       </header>
 
       <div className="grid min-h-0 flex-1 grid-cols-12 gap-4">
-        <aside className="col-span-12 min-h-0 overflow-y-auto rounded-lg border border-border bg-card md:col-span-4">
+        <aside
+          className={cn(
+            "col-span-12 min-h-0 overflow-y-auto rounded-lg border border-border bg-card md:col-span-4",
+            selectedId && "hidden md:block",
+          )}
+        >
           {queue.length === 0 ? (
             <div className="p-6 text-center text-sm text-muted-foreground">
               Nenhum atendimento na fila no momento.
@@ -129,7 +134,7 @@ function AtendimentosPage() {
                     </div>
                     <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                       <span className="truncate">{t.customer_phone || "—"}</span>
-                      <span>{timeAgo(t.handoff_requested_at)}</span>
+                      <span className="shrink-0">{timeAgo(t.handoff_requested_at)}</span>
                     </div>
                     {t.last_message_preview ? (
                       <p className="truncate text-xs text-muted-foreground">
@@ -148,9 +153,14 @@ function AtendimentosPage() {
           )}
         </aside>
 
-        <section className="col-span-12 min-h-0 rounded-lg border border-border bg-card md:col-span-8">
+        <section
+          className={cn(
+            "col-span-12 min-h-0 rounded-lg border border-border bg-card md:col-span-8",
+            !selectedId && "hidden md:block",
+          )}
+        >
           {selectedId ? (
-            <ConversationPanel threadId={selectedId} />
+            <ConversationPanel threadId={selectedId} onBack={() => setSelectedId(null)} />
           ) : (
             <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
               Selecione uma conversa.
