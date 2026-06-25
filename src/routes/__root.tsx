@@ -78,14 +78,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Doce Sofia Confeitaria" },
+      { title: "Sistema Doceria" },
       {
         name: "description",
         content:
           "Doce Sofia Confeitaria — bolos, doces e tortas artesanais. Converse com a Sofia para fazer seu pedido.",
       },
       { name: "author", content: "Doce Sofia" },
-      { property: "og:title", content: "Doce Sofia Confeitaria" },
+      { property: "og:title", content: "Sistema Doceria" },
       {
         property: "og:description",
         content:
@@ -93,6 +93,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
+      { name: "twitter:title", content: "Sistema Doceria" },
+      { name: "description", content: "Sweet Concierge is a virtual assistant for a confectionery, providing a humanized customer service experience." },
+      { property: "og:description", content: "Sweet Concierge is a virtual assistant for a confectionery, providing a humanized customer service experience." },
+      { name: "twitter:description", content: "Sweet Concierge is a virtual assistant for a confectionery, providing a humanized customer service experience." },
+      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/9ea2b695-4f45-467d-83c1-14c902cd075f/id-preview-1ba4e4f5--213b7d8d-5247-457d-bc53-b2a794ff1e31.lovable.app-1782352487472.png" },
+      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/9ea2b695-4f45-467d-83c1-14c902cd075f/id-preview-1ba4e4f5--213b7d8d-5247-457d-bc53-b2a794ff1e31.lovable.app-1782352487472.png" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
