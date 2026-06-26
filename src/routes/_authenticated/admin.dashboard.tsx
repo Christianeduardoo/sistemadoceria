@@ -61,12 +61,30 @@ function DashboardPage() {
         />
         <StatCard
           label="Em produção"
-          value={String(
-            Object.values(data.producao).reduce((a, b) => a + b, 0),
-          )}
+          value={String(data.pedidosEmProducao ?? 0)}
           icon={<ChefHat className="h-4 w-4" />}
         />
+        <StatCard
+          label="🎂 Bolos para hoje"
+          value={String(data.bolosHoje ?? 0)}
+          icon={<Cake className="h-4 w-4" />}
+        />
+        <StatCard
+          label="📦 Retiradas hoje"
+          value={String(data.retiradasHoje ?? 0)}
+          icon={<Package className="h-4 w-4" />}
+        />
+        <StatCard
+          label="⏰ Próxima retirada"
+          value={
+            data.proximaRetirada
+              ? `${data.proximaRetirada.date?.split("-").reverse().join("/") ?? ""} ${data.proximaRetirada.time ?? ""}`.trim() || "—"
+              : "—"
+          }
+          icon={<Clock className="h-4 w-4" />}
+        />
       </div>
+
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
