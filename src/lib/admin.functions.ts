@@ -108,8 +108,26 @@ export const listOrders = createServerFn({ method: "GET" })
     const { data, error } = await supabaseAdmin
       .from("orders")
       .select("*")
-      .order("created_at", { ascending: false })
-      .limit(200);
+      .order("pickup_date", { ascending: true, nullsFirst: false })
+      .order("pickup_time", { ascending: true, nullsFirst: false })
+      .order("created_at", { ascending: true })
+      .limit(500);
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  });
+
+export const listDeliveredOrders = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    if (!(await ensureAdmin(context.userId))) throw new Error("Forbidden");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await supabaseAdmin
+      .from("orders")
+      .select("*")
+      .eq("status", "entregue")
+      .order("delivered_at", { ascending: false, nullsFirst: false })
+      .order("updated_at", { ascending: false })
+      .limit(500);
     if (error) throw new Error(error.message);
     return data ?? [];
   });
@@ -134,13 +152,22 @@ export const updateOrderStatus = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     if (!(await ensureAdmin(context.userId))) throw new Error("Forbidden");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const patch: Record<string, unknown> = { status: data.status };
+    if (data.status === "entregue") {
+      patch.delivered_at = new Date().toISOString();
+      patch.delivered_by = context.userId;
+    } else {
+      patch.delivered_at = null;
+      patch.delivered_by = null;
+    }
     const { error } = await supabaseAdmin
       .from("orders")
-      .update({ status: data.status })
+      .update(patch)
       .eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
+
 
 export const listCustomers = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
