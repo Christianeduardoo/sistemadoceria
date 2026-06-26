@@ -22,7 +22,7 @@ export const Route = createFileRoute("/_authenticated")({
 });
 
 type NavItemDef = {
-  to: "/admin" | "/admin/dashboard" | "/admin/products" | "/admin/producao" | "/admin/customers" | "/admin/atendimentos" | "/admin/users";
+  to: "/admin" | "/admin/dashboard" | "/admin/products" | "/admin/producao" | "/admin/customers" | "/admin/atendimentos" | "/admin/users" | "/admin/historico";
   icon: typeof ShoppingBag;
   label: string;
   adminOnly?: boolean;
@@ -30,6 +30,7 @@ type NavItemDef = {
 
 const NAV_ITEMS: readonly NavItemDef[] = [
   { to: "/admin", icon: ShoppingBag, label: "Pedidos" },
+  { to: "/admin/historico", icon: ClipboardList, label: "Histórico" },
   { to: "/admin/atendimentos", icon: Headset, label: "Atendimentos" },
   { to: "/admin/dashboard", icon: LayoutDashboard, label: "Dashboard", adminOnly: true },
   { to: "/admin/products", icon: Package, label: "Produtos", adminOnly: true },
@@ -37,6 +38,7 @@ const NAV_ITEMS: readonly NavItemDef[] = [
   { to: "/admin/customers", icon: Users, label: "Clientes", adminOnly: true },
   { to: "/admin/users", icon: ShieldCheck, label: "Usuários", adminOnly: true },
 ] as const;
+
 
 function AdminLayout() {
   const navigate = useNavigate();
