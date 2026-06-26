@@ -2,7 +2,7 @@ import { createFileRoute, Link, Outlet, redirect, useNavigate } from "@tanstack/
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { CalendarClock, Headset, LayoutDashboard, LogOut, Menu, Package, ShieldCheck, ShoppingBag, Users } from "lucide-react";
+import { CalendarClock, ClipboardList, Headset, LayoutDashboard, LogOut, Menu, Package, ShieldCheck, ShoppingBag, Users } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
