@@ -208,6 +208,8 @@ export type Database = {
           customer_id: string | null
           customer_snapshot: Json
           decoration: string | null
+          delivered_at: string | null
+          delivered_by: string | null
           delivery_address: string | null
           delivery_fee: number
           deposit_amount: number
@@ -232,6 +234,8 @@ export type Database = {
           customer_id?: string | null
           customer_snapshot: Json
           decoration?: string | null
+          delivered_at?: string | null
+          delivered_by?: string | null
           delivery_address?: string | null
           delivery_fee?: number
           deposit_amount?: number
@@ -256,6 +260,8 @@ export type Database = {
           customer_id?: string | null
           customer_snapshot?: Json
           decoration?: string | null
+          delivered_at?: string | null
+          delivered_by?: string | null
           delivery_address?: string | null
           delivery_fee?: number
           deposit_amount?: number

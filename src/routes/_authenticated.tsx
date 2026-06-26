@@ -2,7 +2,7 @@ import { createFileRoute, Link, Outlet, redirect, useNavigate } from "@tanstack/
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { CalendarClock, Headset, LayoutDashboard, LogOut, Menu, Package, ShieldCheck, ShoppingBag, Users } from "lucide-react";
+import { CalendarClock, ClipboardList, Headset, LayoutDashboard, LogOut, Menu, Package, ShieldCheck, ShoppingBag, Users } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -22,7 +22,7 @@ export const Route = createFileRoute("/_authenticated")({
 });
 
 type NavItemDef = {
-  to: "/admin" | "/admin/dashboard" | "/admin/products" | "/admin/producao" | "/admin/customers" | "/admin/atendimentos" | "/admin/users";
+  to: "/admin" | "/admin/dashboard" | "/admin/products" | "/admin/producao" | "/admin/customers" | "/admin/atendimentos" | "/admin/users" | "/admin/historico";
   icon: typeof ShoppingBag;
   label: string;
   adminOnly?: boolean;
@@ -30,6 +30,7 @@ type NavItemDef = {
 
 const NAV_ITEMS: readonly NavItemDef[] = [
   { to: "/admin", icon: ShoppingBag, label: "Pedidos" },
+  { to: "/admin/historico", icon: ClipboardList, label: "Histórico" },
   { to: "/admin/atendimentos", icon: Headset, label: "Atendimentos" },
   { to: "/admin/dashboard", icon: LayoutDashboard, label: "Dashboard", adminOnly: true },
   { to: "/admin/products", icon: Package, label: "Produtos", adminOnly: true },
@@ -37,6 +38,7 @@ const NAV_ITEMS: readonly NavItemDef[] = [
   { to: "/admin/customers", icon: Users, label: "Clientes", adminOnly: true },
   { to: "/admin/users", icon: ShieldCheck, label: "Usuários", adminOnly: true },
 ] as const;
+
 
 function AdminLayout() {
   const navigate = useNavigate();
@@ -81,7 +83,8 @@ function AdminLayout() {
 
   return (
     <div className="min-h-dvh bg-background">
-      <header className="border-b border-border bg-card/70 backdrop-blur">
+      <header className="border-b border-border bg-card/70 backdrop-blur print:hidden">
+
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4">
           <div className="flex min-w-0 items-center gap-2">
             <Sheet open={menuOpen} onOpenChange={setMenuOpen}>

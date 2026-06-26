@@ -108,8 +108,26 @@ export const listOrders = createServerFn({ method: "GET" })
     const { data, error } = await supabaseAdmin
       .from("orders")
       .select("*")
-      .order("created_at", { ascending: false })
-      .limit(200);
+      .order("pickup_date", { ascending: true, nullsFirst: false })
+      .order("pickup_time", { ascending: true, nullsFirst: false })
+      .order("created_at", { ascending: true })
+      .limit(500);
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  });
+
+export const listDeliveredOrders = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    if (!(await ensureAdmin(context.userId))) throw new Error("Forbidden");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await supabaseAdmin
+      .from("orders")
+      .select("*")
+      .eq("status", "entregue")
+      .order("delivered_at", { ascending: false, nullsFirst: false })
+      .order("updated_at", { ascending: false })
+      .limit(500);
     if (error) throw new Error(error.message);
     return data ?? [];
   });
@@ -134,13 +152,23 @@ export const updateOrderStatus = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     if (!(await ensureAdmin(context.userId))) throw new Error("Forbidden");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const patch: Record<string, unknown> = { status: data.status };
+    if (data.status === "entregue") {
+      patch.delivered_at = new Date().toISOString();
+      patch.delivered_by = context.userId;
+    } else {
+      patch.delivered_at = null;
+      patch.delivered_by = null;
+    }
     const { error } = await supabaseAdmin
       .from("orders")
-      .update({ status: data.status })
+      .update(patch as never)
       .eq("id", data.id);
+
     if (error) throw new Error(error.message);
     return { ok: true };
   });
+
 
 export const listCustomers = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -164,8 +192,10 @@ export const getDashboardStats = createServerFn({ method: "GET" })
     const startOfDay = new Date();
     startOfDay.setHours(0, 0, 0, 0);
     const iso = startOfDay.toISOString();
+    const today = new Date();
+    const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
 
-    const [todayRes, allCustomersRes, statusRes, recentRes] = await Promise.all([
+    const [todayRes, allCustomersRes, statusRes, recentRes, pickupTodayRes, nextPickupRes] = await Promise.all([
       supabaseAdmin
         .from("orders")
         .select("id, total, status, items, created_at")
@@ -182,6 +212,21 @@ export const getDashboardStats = createServerFn({ method: "GET" })
         .select("total, items, created_at")
         .order("created_at", { ascending: false })
         .limit(200),
+      supabaseAdmin
+        .from("orders")
+        .select("id, cake_weight_kg, items, pickup_time")
+        .eq("pickup_date", todayStr)
+        .neq("status", "entregue")
+        .neq("status", "cancelado"),
+      supabaseAdmin
+        .from("orders")
+        .select("pickup_date, pickup_time, customer_snapshot")
+        .gte("pickup_date", todayStr)
+        .neq("status", "entregue")
+        .neq("status", "cancelado")
+        .order("pickup_date", { ascending: true })
+        .order("pickup_time", { ascending: true, nullsFirst: false })
+        .limit(1),
     ]);
 
     const todayOrders = todayRes.data ?? [];
@@ -195,6 +240,12 @@ export const getDashboardStats = createServerFn({ method: "GET" })
       },
       {},
     );
+
+    const pickupToday = pickupTodayRes.data ?? [];
+    const cakesToday = pickupToday.reduce((s, o) => {
+      const items = (o.items as Array<{ quantidade?: number }>) ?? [];
+      return s + items.reduce((ss, i) => ss + Number(i.quantidade ?? 0), 0);
+    }, 0);
 
     const productCounts = new Map<string, { quantidade: number; receita: number }>();
     for (const o of recentRes.data ?? []) {
@@ -213,14 +264,28 @@ export const getDashboardStats = createServerFn({ method: "GET" })
       .sort((a, b) => b.quantidade - a.quantidade)
       .slice(0, 5);
 
+    const next = nextPickupRes.data?.[0] ?? null;
+    const nextPickup = next
+      ? {
+          date: next.pickup_date as string | null,
+          time: (next.pickup_time as string | null)?.slice(0, 5) ?? null,
+          customer: ((next.customer_snapshot as { nome?: string } | null)?.nome) ?? null,
+        }
+      : null;
+
     return {
       pedidosHoje: todayOrders.length,
       faturamentoHoje: revenueToday,
       totalClientes: allCustomersRes.count ?? 0,
       producao: inProduction,
+      pedidosEmProducao: (inProduction["em_producao"] ?? 0) + (inProduction["recebido"] ?? 0),
+      bolosHoje: cakesToday,
+      retiradasHoje: pickupToday.length,
+      proximaRetirada: nextPickup,
       topProdutos: topProducts,
     };
   });
+
 
 const ProductionSettingsInput = z.object({
   morning_slots: z.array(z.string().regex(/^\d{2}:\d{2}$/)).min(1),

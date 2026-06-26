@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { ShoppingBag, Users, DollarSign, ChefHat } from "lucide-react";
+import { ShoppingBag, Users, DollarSign, ChefHat, Cake, Package, Clock } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -61,12 +61,30 @@ function DashboardPage() {
         />
         <StatCard
           label="Em produção"
-          value={String(
-            Object.values(data.producao).reduce((a, b) => a + b, 0),
-          )}
+          value={String(data.pedidosEmProducao ?? 0)}
           icon={<ChefHat className="h-4 w-4" />}
         />
+        <StatCard
+          label="🎂 Bolos para hoje"
+          value={String(data.bolosHoje ?? 0)}
+          icon={<Cake className="h-4 w-4" />}
+        />
+        <StatCard
+          label="📦 Retiradas hoje"
+          value={String(data.retiradasHoje ?? 0)}
+          icon={<Package className="h-4 w-4" />}
+        />
+        <StatCard
+          label="⏰ Próxima retirada"
+          value={
+            data.proximaRetirada
+              ? `${data.proximaRetirada.date?.split("-").reverse().join("/") ?? ""} ${data.proximaRetirada.time ?? ""}`.trim() || "—"
+              : "—"
+          }
+          icon={<Clock className="h-4 w-4" />}
+        />
       </div>
+
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
