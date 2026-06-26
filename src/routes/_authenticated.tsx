@@ -83,7 +83,8 @@ function AdminLayout() {
 
   return (
     <div className="min-h-dvh bg-background">
-      <header className="border-b border-border bg-card/70 backdrop-blur">
+      <header className="border-b border-border bg-card/70 backdrop-blur print:hidden">
+
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4">
           <div className="flex min-w-0 items-center gap-2">
             <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
