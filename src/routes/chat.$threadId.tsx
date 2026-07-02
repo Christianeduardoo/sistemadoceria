@@ -27,13 +27,6 @@ import {
   PromptInputFooter,
 } from "@/components/ai-elements/prompt-input";
 import { Shimmer } from "@/components/ai-elements/shimmer";
-import {
-  Tool,
-  ToolHeader,
-  ToolContent,
-  ToolInput,
-  ToolOutput,
-} from "@/components/ai-elements/tool";
 import { Button } from "@/components/ui/button";
 import { SofiaLogo } from "@/components/sofia-logo";
 import { getThreadMessages } from "@/lib/chat.functions";
@@ -319,32 +312,22 @@ function ChatWindow({
                     const p = part as unknown as {
                       type: string;
                       state: string;
-                      input?: unknown;
                       output?: unknown;
-                      errorText?: string;
                     };
                     const isOrder =
                       p.type === "tool-criar_encomenda_bolo" || p.type === "tool-criar_pedido";
-                    return (
-                      <div key={i} className="w-full">
-                        <Tool defaultOpen={false}>
-                          <ToolHeader
-                            type={p.type as `tool-${string}`}
-                            state={p.state as never}
-                          />
-                          <ToolContent>
-                            <ToolInput input={p.input} />
-                            <ToolOutput output={p.output as never} errorText={p.errorText} />
-                          </ToolContent>
-                        </Tool>
-                        {isOrder && p.output ? (
-                          <>
-                            <OrderSummary data={p.output as Record<string, unknown>} />
-                            <WhatsappLink data={p.output as Record<string, unknown>} />
-                          </>
-                        ) : null}
-                      </div>
-                    );
+                    // Hide all internal tool calls from the customer.
+                    // Only render the friendly order summary + WhatsApp buttons
+                    // when a cake order was successfully created.
+                    if (isOrder && p.output) {
+                      return (
+                        <div key={i} className="w-full">
+                          <OrderSummary data={p.output as Record<string, unknown>} />
+                          <WhatsappLink data={p.output as Record<string, unknown>} />
+                        </div>
+                      );
+                    }
+                    return null;
                   }
                   return null;
                 })}

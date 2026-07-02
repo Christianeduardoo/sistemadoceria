@@ -367,9 +367,26 @@ export const Route = createFileRoute("/api/chat")({
           }),
         };
 
+        const now = new Date();
+        const todayISO = new Intl.DateTimeFormat("en-CA", {
+          timeZone: "America/Sao_Paulo",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+        }).format(now);
+        const todayHuman = new Intl.DateTimeFormat("pt-BR", {
+          timeZone: "America/Sao_Paulo",
+          weekday: "long",
+          day: "2-digit",
+          month: "long",
+          year: "numeric",
+        }).format(now);
+        const currentYear = todayISO.slice(0, 4);
+        const dateContext = `\n\nCONTEXTO DE DATA (use SEMPRE como referência do "hoje"):\n- Data atual: ${todayHuman} (${todayISO})\n- Ano corrente: ${currentYear}\n\nREGRAS DE DATA\n- Sempre utilize a data atual acima como "hoje". NUNCA use anos fixos como 2024 ou 2025.\n- Quando o cliente informar apenas dia/mês (ex.: "15/08", "20 de setembro", "dia 12") complete automaticamente com o ANO CORRENTE (${currentYear}).\n- Se a data informada (dia/mês do ano corrente) já passou em relação a hoje, pergunte: "Essa data já passou neste ano 😊 Você deseja agendar para o próximo ano ou informar outra data?" — NUNCA crie pedido para data passada.\n- Para "sábado", "domingo", "amanhã" etc., calcule a próxima ocorrência a partir de hoje.\n- Ao chamar consultar_agenda e criar_encomenda_bolo, envie a data no formato YYYY-MM-DD já com o ano correto.`;
+
         const result = streamText({
           model,
-          system: SOFIA_SYSTEM_PROMPT,
+          system: SOFIA_SYSTEM_PROMPT + dateContext,
           messages: await convertToModelMessages(incoming),
           tools,
           stopWhen: stepCountIs(50),
