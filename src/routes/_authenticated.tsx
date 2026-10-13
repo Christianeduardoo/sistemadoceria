@@ -2,7 +2,7 @@ import { createFileRoute, Link, Outlet, redirect, useNavigate } from "@tanstack/
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { CalendarClock, ClipboardList, Headset, LayoutDashboard, LogOut, Menu, Package, ShieldCheck, ShoppingBag, Users } from "lucide-react";
+import { CalendarClock, ClipboardList, Database, Headset, LayoutDashboard, LogOut, Menu, Package, ShieldCheck, ShoppingBag, Users } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -22,7 +22,7 @@ export const Route = createFileRoute("/_authenticated")({
 });
 
 type NavItemDef = {
-  to: "/admin" | "/admin/dashboard" | "/admin/products" | "/admin/producao" | "/admin/customers" | "/admin/atendimentos" | "/admin/users" | "/admin/historico";
+  to: "/admin" | "/admin/dashboard" | "/admin/products" | "/admin/producao" | "/admin/customers" | "/admin/atendimentos" | "/admin/users" | "/admin/historico" | "/admin/dados";
   icon: typeof ShoppingBag;
   label: string;
   adminOnly?: boolean;
@@ -37,6 +37,7 @@ const NAV_ITEMS: readonly NavItemDef[] = [
   { to: "/admin/producao", icon: CalendarClock, label: "Produção", adminOnly: true },
   { to: "/admin/customers", icon: Users, label: "Clientes", adminOnly: true },
   { to: "/admin/users", icon: ShieldCheck, label: "Usuários", adminOnly: true },
+  { to: "/admin/dados", icon: Database, label: "Dados", adminOnly: true },
 ] as const;
 
 
