@@ -23,6 +23,7 @@ import { Route as AuthenticatedAdminProductsRouteImport } from './routes/_authen
 import { Route as AuthenticatedAdminProducaoRouteImport } from './routes/_authenticated/admin.producao'
 import { Route as AuthenticatedAdminHistoricoRouteImport } from './routes/_authenticated/admin.historico'
 import { Route as AuthenticatedAdminDashboardRouteImport } from './routes/_authenticated/admin.dashboard'
+import { Route as AuthenticatedAdminDadosRouteImport } from './routes/_authenticated/admin.dados'
 import { Route as AuthenticatedAdminCustomersRouteImport } from './routes/_authenticated/admin.customers'
 import { Route as AuthenticatedAdminAtendimentosRouteImport } from './routes/_authenticated/admin.atendimentos'
 
@@ -99,6 +100,11 @@ const AuthenticatedAdminDashboardRoute =
     path: '/dashboard',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminDadosRoute = AuthenticatedAdminDadosRouteImport.update({
+  id: '/dados',
+  path: '/dados',
+  getParentRoute: () => AuthenticatedAdminRoute,
+} as any)
 const AuthenticatedAdminCustomersRoute =
   AuthenticatedAdminCustomersRouteImport.update({
     id: '/customers',
@@ -122,6 +128,7 @@ export interface FileRoutesByFullPath {
   '/chat/': typeof ChatIndexRoute
   '/admin/atendimentos': typeof AuthenticatedAdminAtendimentosRoute
   '/admin/customers': typeof AuthenticatedAdminCustomersRoute
+  '/admin/dados': typeof AuthenticatedAdminDadosRoute
   '/admin/dashboard': typeof AuthenticatedAdminDashboardRoute
   '/admin/historico': typeof AuthenticatedAdminHistoricoRoute
   '/admin/producao': typeof AuthenticatedAdminProducaoRoute
@@ -137,6 +144,7 @@ export interface FileRoutesByTo {
   '/chat': typeof ChatIndexRoute
   '/admin/atendimentos': typeof AuthenticatedAdminAtendimentosRoute
   '/admin/customers': typeof AuthenticatedAdminCustomersRoute
+  '/admin/dados': typeof AuthenticatedAdminDadosRoute
   '/admin/dashboard': typeof AuthenticatedAdminDashboardRoute
   '/admin/historico': typeof AuthenticatedAdminHistoricoRoute
   '/admin/producao': typeof AuthenticatedAdminProducaoRoute
@@ -156,6 +164,7 @@ export interface FileRoutesById {
   '/chat/': typeof ChatIndexRoute
   '/_authenticated/admin/atendimentos': typeof AuthenticatedAdminAtendimentosRoute
   '/_authenticated/admin/customers': typeof AuthenticatedAdminCustomersRoute
+  '/_authenticated/admin/dados': typeof AuthenticatedAdminDadosRoute
   '/_authenticated/admin/dashboard': typeof AuthenticatedAdminDashboardRoute
   '/_authenticated/admin/historico': typeof AuthenticatedAdminHistoricoRoute
   '/_authenticated/admin/producao': typeof AuthenticatedAdminProducaoRoute
@@ -175,6 +184,7 @@ export interface FileRouteTypes {
     | '/chat/'
     | '/admin/atendimentos'
     | '/admin/customers'
+    | '/admin/dados'
     | '/admin/dashboard'
     | '/admin/historico'
     | '/admin/producao'
@@ -190,6 +200,7 @@ export interface FileRouteTypes {
     | '/chat'
     | '/admin/atendimentos'
     | '/admin/customers'
+    | '/admin/dados'
     | '/admin/dashboard'
     | '/admin/historico'
     | '/admin/producao'
@@ -208,6 +219,7 @@ export interface FileRouteTypes {
     | '/chat/'
     | '/_authenticated/admin/atendimentos'
     | '/_authenticated/admin/customers'
+    | '/_authenticated/admin/dados'
     | '/_authenticated/admin/dashboard'
     | '/_authenticated/admin/historico'
     | '/_authenticated/admin/producao'
@@ -324,6 +336,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminDashboardRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/dados': {
+      id: '/_authenticated/admin/dados'
+      path: '/dados'
+      fullPath: '/admin/dados'
+      preLoaderRoute: typeof AuthenticatedAdminDadosRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/customers': {
       id: '/_authenticated/admin/customers'
       path: '/customers'
@@ -344,6 +363,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminAtendimentosRoute: typeof AuthenticatedAdminAtendimentosRoute
   AuthenticatedAdminCustomersRoute: typeof AuthenticatedAdminCustomersRoute
+  AuthenticatedAdminDadosRoute: typeof AuthenticatedAdminDadosRoute
   AuthenticatedAdminDashboardRoute: typeof AuthenticatedAdminDashboardRoute
   AuthenticatedAdminHistoricoRoute: typeof AuthenticatedAdminHistoricoRoute
   AuthenticatedAdminProducaoRoute: typeof AuthenticatedAdminProducaoRoute
@@ -355,6 +375,7 @@ interface AuthenticatedAdminRouteChildren {
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminAtendimentosRoute: AuthenticatedAdminAtendimentosRoute,
   AuthenticatedAdminCustomersRoute: AuthenticatedAdminCustomersRoute,
+  AuthenticatedAdminDadosRoute: AuthenticatedAdminDadosRoute,
   AuthenticatedAdminDashboardRoute: AuthenticatedAdminDashboardRoute,
   AuthenticatedAdminHistoricoRoute: AuthenticatedAdminHistoricoRoute,
   AuthenticatedAdminProducaoRoute: AuthenticatedAdminProducaoRoute,
@@ -400,3 +421,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
