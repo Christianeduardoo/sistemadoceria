@@ -403,7 +403,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      purge_test_data: {
+        Args: {
+          _customer_ids: string[]
+          _order_ids: string[]
+          _thread_ids: string[]
+        }
+        Returns: Json
+      }
     }
     Enums: {
       app_role: "admin" | "agent"
