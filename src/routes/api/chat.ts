@@ -14,13 +14,29 @@ export const Route = createFileRoute("/api/chat")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const body = (await request.json()) as ChatBody;
-        if (!Array.isArray(body.messages)) {
-          return new Response("messages required", { status: 400 });
+        const raw = await request.text();
+        if (raw.length > 200_000) return new Response("Mensagem muito grande.", { status: 413 });
+        let body: ChatBody;
+        try {
+          body = JSON.parse(raw) as ChatBody;
+        } catch {
+          return new Response("Requisição inválida.", { status: 400 });
+        }
+        if (!Array.isArray(body.messages) || body.messages.length === 0) {
+          return new Response("Requisição inválida.", { status: 400 });
         }
         const threadId = body.threadId;
-        if (!threadId || typeof threadId !== "string") {
-          return new Response("threadId required", { status: 400 });
+        if (!threadId || typeof threadId !== "string" || !z.string().uuid().safeParse(threadId).success) {
+          return new Response("Requisição inválida.", { status: 400 });
+        }
+        // Keep only recent history to cap AI cost.
+        body.messages = (body.messages as unknown[]).slice(-40);
+        const lastText = [...(body.messages as UIMessage[])]
+          .reverse()
+          .find((m) => m.role === "user")
+          ?.parts?.find((p) => p.type === "text")?.text ?? "";
+        if (lastText.length > 2000) {
+          return new Response("Mensagem muito longa (máx. 2000 caracteres).", { status: 413 });
         }
 
         const key = process.env.LOVABLE_API_KEY;
@@ -102,7 +118,7 @@ export const Route = createFileRoute("/api/chat")({
                 .eq("available", true);
               if (categoria) q = q.ilike("category", categoria);
               const { data, error } = await q;
-              if (error) return { error: error.message };
+              if (error) return { error: "Não foi possível concluir agora." };
               return { produtos: data ?? [] };
             },
           }),
@@ -136,17 +152,22 @@ export const Route = createFileRoute("/api/chat")({
               const phone = normalizePhone(telefone);
               const { data: c } = await supabaseAdmin
                 .from("customers")
-                .select("id, name, phone, address, cep, preferences")
+                .select("id, name, preferences")
                 .eq("phone", phone)
                 .maybeSingle();
               if (!c) return { encontrado: false };
               const { data: pedidos } = await supabaseAdmin
                 .from("orders")
-                .select("order_number, items, total, status, created_at")
+                .select("order_number, status, created_at")
                 .eq("customer_id", c.id)
                 .order("created_at", { ascending: false })
-                .limit(5);
-              return { encontrado: true, cliente: c, historico: pedidos ?? [] };
+                .limit(3);
+              // Minimal data only: never return address/full phone to the model.
+              return {
+                encontrado: true,
+                cliente: { primeiro_nome: (c.name ?? "").split(" ")[0], preferencias: c.preferences },
+                historico: pedidos ?? [],
+              };
             },
           }),
           salvar_cliente: tool({
@@ -175,7 +196,7 @@ export const Route = createFileRoute("/api/chat")({
                 )
                 .select("id, name, phone, address")
                 .single();
-              if (error) return { error: error.message };
+              if (error) return { error: "Não foi possível concluir agora." };
               return { cliente: data };
             },
           }),
@@ -293,7 +314,7 @@ export const Route = createFileRoute("/api/chat")({
                 })
                 .select("order_number, total, status, created_at")
                 .single();
-              if (error) return { error: error.message };
+              if (error) return { error: "Não foi possível concluir agora." };
               return {
                 sucesso: true,
                 numero_pedido: order.order_number,
@@ -352,17 +373,24 @@ export const Route = createFileRoute("/api/chat")({
             },
           }),
           consultar_pedido: tool({
-            description: "Consulta o status de um pedido pelo número.",
-            inputSchema: z.object({ numero_pedido: z.number().int().positive() }),
-            execute: async ({ numero_pedido }) => {
+            description:
+              "Consulta o status de um pedido pelo número. Exige o telefone do cliente que fez o pedido.",
+            inputSchema: z.object({
+              numero_pedido: z.number().int().positive(),
+              telefone: z.string().min(8).max(20),
+            }),
+            execute: async ({ numero_pedido, telefone }) => {
+              const phone = normalizePhone(telefone);
               const { data, error } = await supabaseAdmin
                 .from("orders")
-                .select("order_number, status, total, items, created_at, updated_at")
+                .select("order_number, status, total, items, created_at, updated_at, customers(phone)")
                 .eq("order_number", numero_pedido)
                 .maybeSingle();
-              if (error) return { error: error.message };
-              if (!data) return { encontrado: false };
-              return { encontrado: true, pedido: data };
+              if (error) return { error: "Não foi possível consultar agora." };
+              const ownerPhone = (data as { customers?: { phone?: string } | null } | null)?.customers?.phone;
+              if (!data || !ownerPhone || ownerPhone !== phone) return { encontrado: false };
+              const { customers: _c, ...pedido } = data as Record<string, unknown>;
+              return { encontrado: true, pedido };
             },
           }),
         };

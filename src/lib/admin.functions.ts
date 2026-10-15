@@ -13,23 +13,6 @@ async function ensureAdmin(userId: string) {
   return Boolean(data);
 }
 
-/** Promotes current user to admin only if no admin exists yet (first-run bootstrap). */
-export const claimAdminIfFirst = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { count } = await supabaseAdmin
-      .from("user_roles")
-      .select("id", { count: "exact", head: true })
-      .eq("role", "admin");
-    if ((count ?? 0) === 0) {
-      await supabaseAdmin
-        .from("user_roles")
-        .insert({ user_id: context.userId, role: "admin" });
-      return { promoted: true };
-    }
-    return { promoted: false };
-  });
 
 export const checkIsAdmin = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
