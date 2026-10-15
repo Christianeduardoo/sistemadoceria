@@ -62,14 +62,14 @@ export const getThreadMessages = createServerFn({ method: "POST" })
     };
   });
 
+/**
+ * Public, unauthenticated: only removes the thread from the visitor's own list
+ * (client side). Never deletes from the database — conversations are business
+ * records and anyone holding a thread id could otherwise erase them.
+ */
 export const deleteThread = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => ThreadIdInput.parse(input))
-  .handler(async ({ data }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin.from("chat_threads").delete().eq("id", data.threadId);
-    if (error) throw new Error(error.message);
-    return { ok: true };
-  });
+  .handler(async () => ({ ok: true }));
 
 export const listProductsPublic = createServerFn({ method: "GET" }).handler(async () => {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
