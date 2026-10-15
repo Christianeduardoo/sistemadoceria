@@ -118,7 +118,7 @@ export const Route = createFileRoute("/api/chat")({
                 .eq("available", true);
               if (categoria) q = q.ilike("category", categoria);
               const { data, error } = await q;
-              if (error) return { error: error.message };
+              if (error) return { error: "Não foi possível concluir agora." };
               return { produtos: data ?? [] };
             },
           }),
@@ -196,7 +196,7 @@ export const Route = createFileRoute("/api/chat")({
                 )
                 .select("id, name, phone, address")
                 .single();
-              if (error) return { error: error.message };
+              if (error) return { error: "Não foi possível concluir agora." };
               return { cliente: data };
             },
           }),
@@ -314,7 +314,7 @@ export const Route = createFileRoute("/api/chat")({
                 })
                 .select("order_number, total, status, created_at")
                 .single();
-              if (error) return { error: error.message };
+              if (error) return { error: "Não foi possível concluir agora." };
               return {
                 sucesso: true,
                 numero_pedido: order.order_number,
